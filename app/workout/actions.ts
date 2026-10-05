@@ -1,0 +1,163 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { requireWriter } from "@/lib/auth"
+import { supabaseAdmin } from "@/lib/supabase/server"
+
+export type LoggedSet = {
+  exerciseId: string
+  weightLb: number
+  reps: number
+}
+
+export type SaveWorkoutInput = {
+  workoutId: string | null
+  startedAt: string
+  durationSeconds: number
+  notes: string
+  sets: LoggedSet[]
+}
+
+export type SaveWorkoutResult =
+  | { ok: true; sessionId: string; prCount: number }
+  | { ok: false; error: string }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+
+export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutResult> {
+  const writer = await requireWriter()
+  if (!writer.ok) return writer
+
+  const sets = Array.isArray(input?.sets) ? input.sets : []
+  if (sets.length === 0) return { ok: false, error: "Log at least one exercise first." }
+
+  if (input.workoutId !== null && !UUID.test(String(input.workoutId))) {
+    return { ok: false, error: "Unknown workout." }
+  }
+
+  const validSets = sets.every(
+    (s) =>
+      UUID.test(String(s?.exerciseId)) &&
+      Number.isFinite(s.weightLb) &&
+      s.weightLb >= 0 &&
+      s.weightLb <= 9999.99 &&
+      Number.isInteger(s.reps) &&
+      s.reps >= 1 &&
+      s.reps <= 200,
+  )
+  if (!validSets) return { ok: false, error: "Some sets have invalid numbers." }
+
+  const startedAt = new Date(input.startedAt)
+  if (Number.isNaN(startedAt.getTime())) return { ok: false, error: "Invalid start time." }
+
+  const durationMinutes = Math.max(1, Math.round((Number(input.durationSeconds) || 0) / 60))
+  const notes = typeof input.notes === "string" ? input.notes.trim().slice(0, 2000) : ""
+
+  
+  const exerciseIds = [...new Set(sets.map((s) => s.exerciseId))]
+  const { data: known, error: knownError } = await supabaseAdmin
+    .from("exercises")
+    .select("id")
+    .eq("user_id", writer.userId)
+    .in("id", exerciseIds)
+
+  if (knownError) return { ok: false, error: knownError.message }
+  if (known.length !== exerciseIds.length) {
+    return { ok: false, error: "Unknown exercise." }
+  }
+
+  // Scoped by user_id, so a template that belongs to somebody else doesn't match.
+  if (input.workoutId !== null) {
+    const { data: workout, error: workoutError } = await supabaseAdmin
+      .from("workouts")
+      .select("id")
+      .eq("id", input.workoutId)
+      .eq("user_id", writer.userId)
+      .maybeSingle()
+
+    if (workoutError) return { ok: false, error: workoutError.message }
+    if (!workout) return { ok: false, error: "Unknown workout." }
+  }
+
+  const { data: session, error: sessionError } = await supabaseAdmin
+    .from("workout_sessions")
+    .insert({
+      user_id: writer.userId,
+      workout_id: input.workoutId,
+      performed_at: startedAt.toISOString(),
+      duration_minutes: durationMinutes,
+      notes: notes || null,
+    })
+    .select("id")
+    .single()
+
+  if (sessionError) return { ok: false, error: sessionError.message }
+
+  // One row per set. The lift triggers fill user_id and bodyweight, and record
+  // any PRs.
+  const { data: lifts, error: liftsError } = await supabaseAdmin
+    .from("logged_lifts")
+    .insert(
+      sets.map((s) => ({
+        exercise_id: s.exerciseId,
+        session_id: session.id,
+        weight_lb: s.weightLb,
+        reps: s.reps,
+      })),
+    )
+    .select("id")
+
+  if (liftsError) {
+    // No transactions over PostgREST, so undo the session by hand.
+    await supabaseAdmin.from("workout_sessions").delete().eq("id", session.id)
+    return { ok: false, error: liftsError.message }
+  }
+
+  const { count } = await supabaseAdmin
+    .from("prs")
+    .select("id", { count: "exact", head: true })
+    .in(
+      "logged_lift_id",
+      lifts.map((l) => l.id),
+    )
+
+  // Home, progress and history all read this data.
+  revalidatePath("/", "layout")
+
+  return { ok: true, sessionId: session.id, prCount: count ?? 0 }
+}
+
+export type DeleteWorkoutSessionResult = { ok: true } | { ok: false; error: string }
+
+// PostgREST's "no such function" — the database is behind the code.
+const UNKNOWN_FUNCTION = "PGRST202"
+
+// Deletes one logged workout and every set in it. The delete runs in a
+// database function (supabase/0008_delete_workout_session.sql) so the PRs of
+// the exercises it touched are rebuilt in the same transaction.
+export async function deleteWorkoutSession(sessionId: string): Promise<DeleteWorkoutSessionResult> {
+  const writer = await requireWriter()
+  if (!writer.ok) return writer
+
+  if (!UUID.test(String(sessionId))) return { ok: false, error: "Unknown workout." }
+
+  // The function scopes the delete to p_user_id, so that's the ownership check.
+  const { data: deleted, error } = await supabaseAdmin.rpc("delete_workout_session", {
+    p_session_id: sessionId,
+    p_user_id: writer.userId,
+  })
+
+  if (error) {
+    if (error.code === UNKNOWN_FUNCTION) {
+      return { ok: false, error: "Deleting workouts needs migration 0008 run on the database." }
+    }
+    return { ok: false, error: error.message }
+  }
+  if (!deleted) return { ok: false, error: "That workout no longer exists." }
+
+  // Home, progress and history all read this data.
+  revalidatePath("/", "layout")
+
+  return { ok: true }
+}
