@@ -1,26 +1,520 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+/* Light theme is `data-theme="light"` on <html>, set by ThemeToggle. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card-dark: var(--card-dark);
+
+  /* Elevation scale — lightness steps on one bg hue. */
+  --color-bg-0: var(--bg-0);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-bg-chrome: var(--bg-chrome);
+  --color-bg-icon: var(--bg-icon);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-control: var(--bg-control);
+  --color-nav-icon: var(--nav-icon);
+  --color-nav-outline: var(--nav-outline);
+  --color-primary-border: var(--primary-border);
+  --color-ai-border: var(--ai-border);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border-strong: var(--border-strong);
+  --color-divider: var(--divider);
+  --color-border-subtle: var(--border-subtle);
+
+  /* Text ramp. */
+  --color-text-primary: var(--fg-primary);
+  --color-text-secondary: var(--fg-secondary);
+  --color-text-tertiary: var(--fg-tertiary);
+
+  /* Primary states. */
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-primary-text: var(--primary-text);
+
+  /* Lime — second brand color, same states as primary. */
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-lime-hover: var(--lime-hover);
+  --color-lime-active: var(--lime-active);
+  --color-lime-subtle: var(--lime-subtle);
+
+  /* Elevation shadows — pair one per bg level. */
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+  --shadow-elev-3: var(--elev-3);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ai-purple: var(--ai-purple);
+  --color-ai-purple-foreground: var(--ai-purple-foreground);
+  --font-sans: var(--font-ibm-plex-sans);
+  --font-mono: var(--font-ibm-plex-mono);
+  --font-heading: var(--font-ibm-plex-sans);
+
+  /* Type scale — size / line-height */
+  --text-pr: 2.5rem; /* 40 */
+  --text-pr--line-height: 3rem; /* 48 */
+  --text-h1: 1.5rem; /* 24 */
+  --text-h1--line-height: 1.75rem; /* 28 */
+  --text-h2: 1.25rem; /* 20 */
+  --text-h2--line-height: 1.5rem; /* 24 */
+  --text-card-title: 1.125rem; /* 18 */
+  --text-card-title--line-height: 1.5rem; /* 24 */
+  --text-heading-sm: 1rem; /* 16 */
+  --text-heading-sm--line-height: 1.25rem; /* 20 */
+  --text-chat: 1.125rem; /* 18 */
+  --text-chat--line-height: 1.5rem; /* 24 */
+  --text-paragraph: 1rem; /* 16 */
+  --text-paragraph--line-height: 1.5rem; /* 24 */
+  --text-caption: 0.875rem; /* 14 */
+  --text-caption--line-height: 1.25rem; /* 20 */
+
+  /* Web dashboard type scale — size / line-height / tracking. Scoped by the
+     `dash-` prefix so the mobile scale above is untouched. */
+  --text-dash-display: clamp(1.75rem, 3.2vw, 2.5rem); /* 28–40 */
+  --text-dash-display--line-height: 1.1;
+  --text-dash-display--letter-spacing: -0.03em;
+  --text-dash-metric: 2.125rem; /* 34 */
+  --text-dash-metric--line-height: 1.15;
+  --text-dash-metric--letter-spacing: -0.03em;
+  --text-dash-h2: 1.625rem; /* 26 */
+  --text-dash-h2--line-height: 1.2;
+  --text-dash-h2--letter-spacing: -0.03em;
+  --text-dash-kpi: 1.375rem; /* 22 */
+  --text-dash-kpi--line-height: 1.2;
+  --text-dash-kpi--letter-spacing: -0.02em;
+  --text-dash-h3: 1.25rem; /* 20 */
+  --text-dash-h3--line-height: 1.3;
+  --text-dash-h3--letter-spacing: -0.02em;
+  --text-dash-lead: 1rem; /* 16 */
+  --text-dash-lead--line-height: 1.45;
+  --text-dash-lead--letter-spacing: -0.01em;
+  --text-dash-body: 0.875rem; /* 14 */
+  --text-dash-body--line-height: 1.5;
+  --text-dash-small: 0.8125rem; /* 13 */
+  --text-dash-small--line-height: 1.5;
+  --text-dash-caption: 0.75rem; /* 12 */
+  --text-dash-caption--line-height: 1.4;
+  --text-dash-eyebrow: 0.6875rem; /* 11 — mono 500, uppercase */
+  --text-dash-eyebrow--line-height: 1.4;
+  --text-dash-eyebrow--letter-spacing: 0.08em;
+  --text-dash-tag: 0.625rem; /* 10 — mono 500 */
+  --text-dash-tag--line-height: 1.4;
+  --text-dash-tag--letter-spacing: 0.04em;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: dark;
+
+  /* Elevation scale — one bg hue, stepped in lightness. Depth = lighter + more shadow. */
+  --bg-0: #141414; /* page */
+  --bg-1: #1f1f21; /* card / surface 1 */
+  --bg-2: #2e3034; /* hover / raised — layer on top of a card */
+  --bg-3: #3b3d42; /* modal / popover */
+  --bg-icon: #373b3e; /* icon well — circle behind an icon on a card */
+  --surface-2: #363b3e; /* segmented control track */
+  --surface-3: #454b4e; /* segmented control selected pill */
+  --bg-panel: var(--surface-2); /* inner panel on a card (sleep stat boxes) */
+  --bg-control: var(--surface-2); /* dropdown trigger fill */
+  --bg-icon-lit: color-mix(in oklab, var(--bg-icon), var(--foreground) 14%); /* lit top of the ring track */
+
+  /* Text ramp. */
+  --fg-primary: #fdfdfd;
+  --fg-secondary: #a9abb0;
+  --fg-tertiary: #808287;
+
+  /* Base surfaces — mapped onto the elevation scale above. */
+  --background: var(--bg-0);
+  --foreground: var(--fg-primary);
+  --card: var(--bg-1);
+  --card-foreground: var(--fg-primary);
+  /* Sunken chrome: nav bars, sticky headers, input wells — one step below --bg-0. */
+  --bg-chrome: #0a0a0a;
+  --card-dark: var(--bg-chrome);
+  --popover: var(--bg-3);
+  --popover-foreground: var(--fg-primary);
+
+  /* Card gradient: page background up into the card surface. */
+  --gradient: linear-gradient(0deg, var(--background), var(--card));
+  /* Glass sheen layered over a card's fill. */
+  --card-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0) 50%
+  );
+  --grad-depth: linear-gradient(135deg, #252527, #1b1b1d);
+  /* Top-edge highlight, matching the gradient's light-from-above. */
+  --border-highlight: color-mix(in oklab, var(--border), var(--foreground) 25%);
+
+  /* Brand — two pastels, both used as solid fills with dark text on top. */
+  --primary: #7fb5e8;
+  --primary-foreground: var(--bg-0);
+  --primary-hover: #98c4ee;
+  --primary-active: #6ba3d8;
+  --primary-subtle: #1f2c3a; /* badge / selected-row fill */
+  --primary-text: var(--primary); /* links & inline accents */
+  --primary-border: color-mix(in oklab, var(--primary) 30%, transparent); /* badge outline */
+  --grad-primary: linear-gradient(135deg, var(--primary-hover), var(--primary));
+  --grad-primary-hover: linear-gradient(135deg, #b0d2f3, var(--primary-hover));
+  /* Glow behind a featured card. */
+  --spotlight: radial-gradient(
+    circle at 30% 20%,
+    color-mix(in oklab, var(--primary) 18%, transparent),
+    transparent 60%
+  );
+  /* Progress fills: glow strength, and what the bright tip mixes toward. */
+  --glow-near: 90%;
+  --glow-far: 55%;
+  --streak-tip: var(--foreground);
+  --streak-tip-amount: 45%;
+  --lime: #d6ee97;
+  --lime-foreground: var(--bg-0);
+  --lime-hover: #e1f4b0;
+  --lime-active: #c3dd7f;
+  --lime-subtle: #2b3120; /* badge / selected-row fill */
+  --secondary: var(--bg-1);
+  --secondary-foreground: var(--fg-primary);
+  --muted: var(--bg-1);
+  --muted-foreground: var(--fg-secondary);
+  --accent: var(--bg-2);
+  --accent-foreground: var(--fg-primary);
+
+  /* Status */
+  --success: #6fcf97;
+  --success-foreground: var(--bg-0);
+  --warning: #f2c66d;
+  --warning-foreground: var(--bg-0);
+  --danger: #f0786a;
+  --danger-foreground: var(--bg-0);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+  --ai-purple: #b39bfb;
+  --ai-purple-foreground: var(--bg-0);
+  --ai-border: var(--border-subtle); /* AI Coach card outline */
+  /* AI Coach card: glass sheen over a purple corner glow. */
+  --ai-card: var(--card-sheen),
+    radial-gradient(
+      circle at 90% 0%,
+      color-mix(in oklab, var(--ai-purple) 22%, transparent),
+      transparent 60%
+    );
+
+  /* Lines & focus */
+  --border: #44474c;
+  --border-strong: #50565a; /* outline on controls sitting on surface-2 */
+  --divider: #2b2e31; /* hr and row/section separators inside content */
+  --border-subtle: #2a2a2c; /* card outline on the web dashboard */
+  --input: var(--border);
+  --ring: var(--primary);
+  --chart-grid: var(--border);
+  /* Round nav icon buttons. */
+  --nav-icon: var(--fg-primary);
+  --nav-outline: transparent;
+
+  /* Elevation shadows — pair one per bg level. */
+  --elev-1: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --elev-2: 0 6px 16px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --elev-3: 0 16px 40px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.35);
+
+  /* Charts */
+  --chart-1: var(--primary);
+  --chart-2: var(--lime);
+  --chart-3: var(--ai-purple);
+  --chart-4: var(--warning);
+  --chart-5: var(--danger);
+  --macro-carbs: var(--chart-4);
+  --macro-protein: var(--chart-1);
+  --macro-fat: var(--chart-3);
+
+  --radius: 0.625rem;
+
+  /* Sidebar */
+  --sidebar: var(--bg-chrome);
+  --sidebar-foreground: var(--fg-primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--bg-1);
+  --sidebar-accent-foreground: var(--fg-primary);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+/* .dark inherits :root, so that class toggle is a no-op. */
+.dark {
+  color-scheme: dark;
+}
+
+/* Light theme — overrides the dark :root tokens above. */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-0: #f5f6f8; /* page */
+  --bg-1: #ffffff; /* card */
+  --bg-2: #f3f4f7; /* hover / raised */
+  --bg-3: #ffffff; /* modal / popover — lifted by shadow, not lightness */
+  --bg-icon: #e6e8ec; /* empty part of bars and the ring */
+  --bg-icon-lit: var(--bg-icon);
+  --bg-panel: #f3f4f7; /* inner panels */
+  --bg-control: #ffffff; /* dropdown fill */
+  --surface-2: #f0f1f4; /* segmented control track */
+  --surface-3: #ffffff; /* segmented control selected pill */
+  --bg-chrome: #ffffff;
+
+  --fg-primary: #15171b;
+  --fg-secondary: #4a4f57;
+  --fg-tertiary: #6b7079;
+
+  /* Card: #fff fading to #fdfdfe at the bottom. */
+  --card-fade: #fdfdfe;
+  --gradient: linear-gradient(180deg, var(--card), var(--card-fade));
+  --card-sheen: linear-gradient(180deg, var(--card), var(--card-fade));
+  --grad-depth: linear-gradient(180deg, var(--card), var(--card-fade));
+  --border-highlight: transparent;
+
+  --primary: #6aa6e2;
+  --primary-foreground: #0f2338; /* text and icons on blue */
+  --primary-hover: #8cc0f2; /* also the bright end of the sleep bar */
+  --primary-active: color-mix(in oklab, var(--primary), black 8%);
+  --primary-subtle: #6aa6e214; /* PR tag fill */
+  --primary-text: #2f74c0; /* blue used as text */
+  --primary-border: #2f74c059; /* PR tag border */
+  --primary-glow: #6aa6e259;
+  --grad-primary: linear-gradient(180deg, #94c4f2, #77ade4);
+  --grad-primary-hover: linear-gradient(
+    180deg,
+    color-mix(in oklab, #94c4f2, white 25%),
+    #94c4f2
+  );
+  /* Progression card glow, top-left corner. */
+  --spotlight: radial-gradient(circle at 0% 0%, #7db4e824, transparent 60%);
+  --glow-near: 35%;
+  --glow-far: 35%;
+  --streak-tip: white;
+  --streak-tip-amount: 25%;
+
+  --lime-foreground: var(--fg-primary);
+  --secondary: var(--bg-2);
+  --muted: var(--bg-2);
+
+  --success-foreground: var(--fg-primary);
+  --warning-foreground: var(--fg-primary);
+  --danger-foreground: var(--fg-primary);
+  --ai-purple: #7354d4;
+  --ai-purple-foreground: #ffffff;
+  --ai-border: #7354d424;
+  --ai-card: linear-gradient(180deg, #ffffff, #f2eefd);
+
+  --border: #141e3214;
+  --border-strong: #141e3229; /* dropdown border */
+  --divider: #141e3214;
+  --border-subtle: #141e3214;
+  --chart-grid: #141e3224;
+  --nav-icon: #3d4148;
+  --nav-outline: #141e321a;
+
+  --macro-carbs: #e6a93a;
+  --macro-protein: #5b9be0;
+  --macro-fat: #9a7ae8;
+
+  --elev-1: 0 1px 2px #141e320d, 0 12px 32px -16px #141e3224;
+  --elev-2: 0 2px 4px #141e320d, 0 16px 40px -16px #141e3229;
+  --elev-3: 0 4px 10px #141e3214, 0 24px 56px -16px #141e3238;
+}
+
+/* For a scrolling box whose content runs to its right edge. Scrollbars here
+   are overlays — they take no width and draw over the content — so this widens
+   the box into its parent's right padding and pads the same back: the content
+   keeps its width and the bar gets a lane beside it. The parent needs at least
+   that much right padding. Where scrollbars do take width, the gutter stays
+   reserved so the content doesn't shift when the list starts to scroll. */
+@utility scroll-lane {
+  margin-right: -0.625rem;
+  padding-right: 0.625rem;
+  scrollbar-gutter: stable;
+}
+
+/* For a horizontal strip that swipes, like a row of chips: the bar would draw
+   over the row, and the cut-off last item already shows there's more. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
+
+/* Gradients — CTAs and featured surfaces only, 1-2 per screen. Most containers stay flat. */
+@utility bg-grad-depth {
+  background-image: var(--grad-depth);
+}
+/* Glass sheen: layer over a surface color, this goes on top. */
+@utility bg-grad-glass {
+  background-image: var(--card-sheen);
+}
+/* Same sheen for cards that keep their own fill. Not named bg-*: cn would read
+   that as a background color and drop the card's fill. */
+@utility sheen-glass {
+  background-image: var(--card-sheen);
+}
+@utility bg-grad-primary {
+  background-image: var(--grad-primary);
+}
+@utility bg-grad-primary-hover {
+  background-image: var(--grad-primary-hover);
+}
+@utility bg-grad-lime {
+  background-image: linear-gradient(135deg, var(--lime-hover), var(--lime));
+}
+@utility bg-grad-lime-hover {
+  background-image: linear-gradient(135deg, #ecf8c8, var(--lime-hover));
+}
+/* The AI Coach icon tile. */
+@utility bg-grad-ai {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--ai-purple) 75%, white),
+    var(--ai-purple)
+  );
+}
+/* Glow behind a featured card — put on a ::before or absolute layer. */
+@utility bg-grad-spotlight {
+  background-image: var(--spotlight);
+}
+
+/* Purple glow from the top-right corner, for the AI Coach card. Not named
+   bg-*: cn would read that as a background color and drop the card's fill. */
+@utility spotlight-ai {
+  background-image: radial-gradient(
+    circle at 90% 0%,
+    color-mix(in oklab, var(--ai-purple) 22%, transparent),
+    transparent 60%
+  );
+}
+/* spotlight-ai with the glass sheen on top — one utility, since two
+   background-image utilities would overwrite each other. */
+@utility spotlight-ai-glass {
+  background-image: var(--ai-card);
+}
+
+/* The empty part of a progress bar, matching the calorie ring's track: lit
+   from above, with a rim highlight along the top edge. Not named bg-*: cn
+   would read that as a background color and drop a fill set alongside it. */
+@utility track-glass {
+  background-color: var(--bg-icon);
+  background-image: linear-gradient(180deg, var(--bg-icon-lit), var(--bg-icon) 50%);
+  box-shadow: inset 0 1px 0 var(--border-highlight);
+}
+/* Progress fill: a streak that starts as a point and widens to a bright tip.
+   Set --progress-color on the bar (or an ancestor) to recolor fill and glow. */
+@utility progress-streak {
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--progress-color, var(--primary)) 35%, transparent),
+    var(--progress-color, var(--primary)) 65%,
+    color-mix(
+      in oklab,
+      var(--progress-color, var(--primary)),
+      var(--streak-tip) var(--streak-tip-amount)
+    )
+  );
+}
+@utility progress-glow {
+  filter: drop-shadow(
+      0 0 3px color-mix(in oklab, var(--progress-color, var(--primary)) var(--glow-near), transparent)
+    )
+    drop-shadow(
+      0 0 10px color-mix(in oklab, var(--progress-color, var(--primary)) var(--glow-far), transparent)
+    );
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    /* A slim scrollbar everywhere; its color is inherited from html. */
+    scrollbar-width: thin;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  hr {
+    @apply border-divider;
+  }
+  body {
+    @apply bg-background text-foreground text-paragraph;
+  }
+  html {
+    @apply font-sans;
+    scrollbar-color: var(--border) transparent;
+    font-weight: 400;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+    font-weight: 600;
+  }
+  h1 {
+    @apply text-h1;
+  }
+  h2 {
+    @apply text-h2;
+  }
+  h3{
+    @apply text-card-title
+  }
+  h4,
+  h5,
+  h6 {
+    @apply text-heading-sm;
+  }
+  hr{
+    @apply my-6 border-border
+  }
 }
