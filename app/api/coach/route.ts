@@ -7,14 +7,15 @@ import { cardsNote, pickCards } from "@/lib/coach/cards"
 import type { CoachComponent } from "@/lib/coach/components"
 import {
   appendMessage,
+  COACH_DAILY_USER_CAP,
   conversationExists,
-  countMessagesSince,
   createConversation,
   deleteConversation,
   getCoachContext,
   getDemoConversation,
   getMessages,
   listConversations,
+  takeCoachTurn,
   titleFrom,
   type ConversationSummary,
 } from "@/lib/coach/store"
@@ -33,10 +34,6 @@ const HISTORY_LIMIT = 30
 const MESSAGE_MAX_CHARS = 4000
 // Model calls per reply — a stop against a tool loop that never settles.
 const MAX_TURNS = 6
-// Messages a user can send in any 24 hours. Everyone's replies are paid for
-// with the owner's API key, so this is what bounds the bill; the owner is
-// exempt.
-const DAILY_MESSAGE_CAP = 30
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -138,18 +135,25 @@ async function reply(request: Request, isOwner: boolean) {
   try {
     anthropic() // fail before anything is stored if the key is missing
 
+    if (requestedId !== null && !(await conversationExists(requestedId))) {
+      return Response.json({ error: "That chat no longer exists." }, { status: 404 })
+    }
+
+    // Last of the checks, so only a message that will reach the model is
+    // counted, and before anything that costs.
     if (!isOwner) {
-      const sent = await countMessagesSince(new Date(Date.now() - 24 * 60 * 60 * 1000))
-      if (sent >= DAILY_MESSAGE_CAP) {
+      const turn = await takeCoachTurn()
+      if (turn !== "ok") {
         return Response.json(
-          { error: `That's the ${DAILY_MESSAGE_CAP} messages for today. Try again tomorrow.` },
+          {
+            error:
+              turn === "user"
+                ? `That's the ${COACH_DAILY_USER_CAP} messages for today. Try again tomorrow.`
+                : "The coach is at its limit for today. Try again tomorrow.",
+          },
           { status: 429 },
         )
       }
-    }
-
-    if (requestedId !== null && !(await conversationExists(requestedId))) {
-      return Response.json({ error: "That chat no longer exists." }, { status: 404 })
     }
 
     const history = requestedId === null ? [] : await getMessages(requestedId, HISTORY_LIMIT)

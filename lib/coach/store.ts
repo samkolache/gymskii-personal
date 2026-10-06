@@ -91,18 +91,37 @@ export async function getDemoConversation(): Promise<ConversationSummary | null>
   return data && { id: data.id, title: data.title, updatedAt: data.updated_at }
 }
 
-// How many messages the user has sent since `since` — what the daily cap
-// counts. Deleting a chat takes its messages out of the count.
-export async function countMessagesSince(since: Date): Promise<number> {
-  const { count, error } = await supabaseAdmin
-    .from("coach_messages")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", await dataUserId())
-    .eq("role", "user")
-    .gte("created_at", since.toISOString())
+// Model calls a user can cause in any 24 hours — chat messages, plus the
+// recap and weekly suggestions written for them. Everyone's are paid for with
+// the owner's API key, so this is what bounds the bill; the owner is exempt.
+export const COACH_DAILY_USER_CAP = 30
+// The same, across everybody but the owner: the ceiling however many accounts
+// sign up.
+export const COACH_DAILY_TOTAL_CAP = 150
 
-  if (error) throw new Error(error.message)
-  return count ?? 0
+// PostgREST's "no such function" — the database is behind the code.
+const UNKNOWN_FUNCTION = "PGRST202"
+
+// Takes one of the user's turns for the day, or says which cap is spent. The
+// count lives in its own table and is checked and added to in one step
+// (supabase/0009_coach_usage.sql), so neither deleting chats nor sending
+// several requests at once gets past it. Throws when it can't be checked:
+// better no coach than an uncounted one.
+export async function takeCoachTurn(): Promise<"ok" | "user" | "total"> {
+  const { data, error } = await supabaseAdmin.rpc("take_coach_turn", {
+    p_user_id: await dataUserId(),
+    p_user_limit: COACH_DAILY_USER_CAP,
+    p_total_limit: COACH_DAILY_TOTAL_CAP,
+  })
+
+  if (error) {
+    throw new Error(
+      error.code === UNKNOWN_FUNCTION
+        ? "The coach needs migration 0009 run on the database."
+        : error.message,
+    )
+  }
+  return data === "ok" || data === "user" ? data : "total"
 }
 
 export async function conversationExists(id: string): Promise<boolean> {

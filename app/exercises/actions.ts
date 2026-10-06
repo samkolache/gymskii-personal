@@ -280,3 +280,99 @@ export async function setExerciseFavorite(
 
   return { ok: true }
 }
+
+export type DeleteResult = { ok: true } | { ok: false; error: string }
+
+// Postgres foreign_key_violation: something still points at the row.
+const FOREIGN_KEY_VIOLATION = "23503"
+
+// Deletes the template only. Sessions already logged from it keep their own
+// title and sets.
+export async function deleteWorkout(workoutId: string): Promise<DeleteResult> {
+  const writer = await requireWriter()
+  if (!writer.ok) return writer
+
+  if (!UUID.test(String(workoutId))) return { ok: false, error: "Unknown workout." }
+
+  // workout_exercises has no user_id, so ownership is checked on the workout
+  // before its rows are touched.
+  const { data: workout, error: workoutError } = await supabaseAdmin
+    .from("workouts")
+    .select("id")
+    .eq("id", workoutId)
+    .eq("user_id", writer.userId)
+    .maybeSingle()
+
+  if (workoutError) return { ok: false, error: workoutError.message }
+  if (!workout) return { ok: false, error: "Unknown workout." }
+
+  const { error: linksError } = await supabaseAdmin
+    .from("workout_exercises")
+    .delete()
+    .eq("workout_id", workoutId)
+
+  if (linksError) return { ok: false, error: linksError.message }
+
+  const { error } = await supabaseAdmin
+    .from("workouts")
+    .delete()
+    .eq("id", workoutId)
+    .eq("user_id", writer.userId)
+
+  if (error) return { ok: false, error: error.message }
+
+  revalidatePath("/", "layout")
+
+  return { ok: true }
+}
+
+// Only an exercise with nothing logged against it can go: deleting one with
+// history would take its sets and PRs out of past sessions. It comes out of
+// any workout it was in.
+export async function deleteExercise(exerciseId: string): Promise<DeleteResult> {
+  const writer = await requireWriter()
+  if (!writer.ok) return writer
+
+  if (!UUID.test(String(exerciseId))) return { ok: false, error: "Unknown exercise." }
+
+  const { data: exercise, error: exerciseError } = await supabaseAdmin
+    .from("exercises")
+    .select("id")
+    .eq("id", exerciseId)
+    .eq("user_id", writer.userId)
+    .maybeSingle()
+
+  if (exerciseError) return { ok: false, error: exerciseError.message }
+  if (!exercise) return { ok: false, error: "Unknown exercise." }
+
+  const hasHistory = { ok: false, error: "This exercise has logged sets, so it can't be deleted." } as const
+
+  const { count, error: liftsError } = await supabaseAdmin
+    .from("logged_lifts")
+    .select("exercise_id", { count: "exact", head: true })
+    .eq("exercise_id", exerciseId)
+    .eq("user_id", writer.userId)
+
+  if (liftsError) return { ok: false, error: liftsError.message }
+  if (count) return hasHistory
+
+  // The exercise is theirs, so every workout it sits in is too.
+  const { error: linksError } = await supabaseAdmin
+    .from("workout_exercises")
+    .delete()
+    .eq("exercise_id", exerciseId)
+
+  if (linksError) return { ok: false, error: linksError.message }
+
+  const { error } = await supabaseAdmin
+    .from("exercises")
+    .delete()
+    .eq("id", exerciseId)
+    .eq("user_id", writer.userId)
+
+  if (error) return error.code === FOREIGN_KEY_VIOLATION ? hasHistory : { ok: false, error: error.message }
+
+  revalidatePath("/", "layout")
+
+  return { ok: true }
+}

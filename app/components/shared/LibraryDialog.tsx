@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { ArrowLeft, ChevronRight, Plus, Search, Star, X } from "lucide-react"
+import { ArrowLeft, ChevronRight, Plus, Search, Star, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { deleteExercise } from "@/app/exercises/actions"
 import { BestSetReadout } from "@/app/components/shared/BestSetReadout"
+import { ConfirmDelete } from "@/app/components/shared/ConfirmDelete"
 import { MuscleFilter } from "@/app/components/shared/MuscleFilter"
 import { NewExerciseForm } from "@/app/components/shared/NewExerciseForm"
 import { cardCtaClass } from "@/app/components/shared/RecentWorkout"
@@ -25,6 +27,9 @@ type LibraryData = {
 type LibraryDialogProps = LibraryData & {
   open: boolean
   onOpenChange: (open: boolean) => void
+  // Opens on the new-exercise form or the new-workout builder rather than the
+  // list — for the first-run prompts, which send a new user to their next step.
+  startOn?: "exercise" | "workout"
 }
 
 // What the body shows: every exercise, the new-workout builder, or one saved
@@ -39,14 +44,15 @@ const isPhoneWidth = () => !window.matchMedia("(min-width: 40rem)").matches
 
 const labelClass = "font-mono text-caption font-medium uppercase tracking-widest text-muted-foreground"
 
-// Star, exercise, last trained, best set — shared by the header and the rows.
-const rowClass = "grid grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_7rem] items-center gap-4"
+// Star, exercise, last trained, best set, delete — shared by the header and
+// the rows.
+const rowClass = "grid grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_7rem_1.75rem] items-center gap-4"
 
 // The exercise and workout library. From sm up, a centered panel: a rail of
 // "All exercises" plus each saved workout, and the selected one's exercises
 // beside it. On a phone, a sheet: one filterable list of exercise cards, with
 // the saved workouts behind an Exercises / Splits switch.
-export function LibraryDialog({ open, onOpenChange, exercises, workouts }: LibraryDialogProps) {
+export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn }: LibraryDialogProps) {
   const [selected, setSelected] = useState(ALL)
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState("")
@@ -55,7 +61,33 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts }: Libra
   // two are never on together.
   const [starred, setStarred] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+
+  // Each open lands on `startOn` (adjusting state during render rather than in
+  // an effect, per the React docs).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (open && startOn) {
+      setSelected(startOn === "workout" ? NEW : ALL)
+      setAdding(startOn === "exercise")
+    }
+  }
   const { rows, toggleFavorite, favoriteError } = useFavorites(exercises)
+  // The exercise whose delete is waiting to be confirmed, under its row.
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  const confirmDelete = (ex: ExerciseRow) => (
+    <ConfirmDelete
+      className="col-span-full"
+      question={`Delete ${ex.name}? It comes out of any workout it's in.`}
+      blocked={
+        ex.lastPerformedAt ? `${ex.name} has logged sets, so it can't be deleted.` : undefined
+      }
+      action={() => deleteExercise(ex.id)}
+      onCancel={() => setDeletingId(null)}
+      onDeleted={() => setDeletingId(null)}
+    />
+  )
 
   // "/" jumps to the search field, unless it's being typed into a field.
   useEffect(() => {
@@ -237,6 +269,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts }: Libra
                     <span>Exercise</span>
                     <span>Last</span>
                     <span className="text-right">Best set</span>
+                    <span />
                   </div>
 
                   <div className="min-h-0 flex-1 overflow-y-auto px-6">
@@ -277,6 +310,16 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts }: Libra
                             {ex.lastLabel}
                           </span>
                           <BestSetReadout best={ex.best} className="text-right" />
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Delete ${ex.name}`}
+                            className="text-muted-foreground hover:text-danger"
+                            onClick={() => setDeletingId(ex.id)}
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                          {deletingId === ex.id && confirmDelete(ex)}
                         </li>
                       ))}
                     </ul>
@@ -355,7 +398,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts }: Libra
                       {cards.map((ex) => (
                         <li
                           key={ex.id}
-                          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border-subtle bg-card py-3 pr-3.5 pl-1.5"
+                          className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-border-subtle bg-card py-3 pr-1.5 pl-1.5"
                         >
                           <button
                             type="button"
@@ -384,6 +427,17 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts }: Libra
                               <span className="text-dash-caption text-text-tertiary">{ex.lastLabel}</span>
                             )}
                           </div>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${ex.name}`}
+                            onClick={() => setDeletingId(ex.id)}
+                            className="flex size-10 items-center justify-center rounded-full text-text-tertiary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </button>
+                          {deletingId === ex.id && (
+                            <div className="col-span-full px-2">{confirmDelete(ex)}</div>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -445,7 +499,12 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts }: Libra
                   </div>
                   <div className="scroll-lane min-h-0 flex-1 overflow-y-auto">
                     {/* Keyed so the picker and any error reset between workouts. */}
-                    <WorkoutEditor key={workout.id} workout={workout} exercises={rows} />
+                    <WorkoutEditor
+                      key={workout.id}
+                      workout={workout}
+                      exercises={rows}
+                      onDeleted={home}
+                    />
                   </div>
                 </div>
               )}
@@ -564,18 +623,26 @@ function RailItem({ label, count, active, onClick }: RailItemProps) {
   )
 }
 
-type LibraryButtonProps = LibraryData & Omit<ComponentProps<typeof Button>, "onClick">
+type LibraryButtonProps = LibraryData &
+  Pick<LibraryDialogProps, "startOn"> &
+  Omit<ComponentProps<typeof Button>, "onClick">
 
 // A button that opens the library modal — for server components like the
 // desktop Navbar and the favorites card, which can't hold the open state
 // themselves.
-export function LibraryButton({ exercises, workouts, ...props }: LibraryButtonProps) {
+export function LibraryButton({ exercises, workouts, startOn, ...props }: LibraryButtonProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <>
       <Button aria-haspopup="dialog" {...props} onClick={() => setOpen(true)} />
-      <LibraryDialog open={open} onOpenChange={setOpen} exercises={exercises} workouts={workouts} />
+      <LibraryDialog
+        open={open}
+        onOpenChange={setOpen}
+        exercises={exercises}
+        workouts={workouts}
+        startOn={startOn}
+      />
     </>
   )
 }

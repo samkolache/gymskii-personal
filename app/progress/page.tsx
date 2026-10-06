@@ -28,7 +28,12 @@ export default async function ProgressPage() {
         <span className="text-caption text-muted-foreground">Sessions and personal records</span>
       </div>
 
-      <RecentWorkout sessions={sessions} exercises={exercises} readOnly={viewer?.kind === "demo"} />
+      <RecentWorkout
+        sessions={sessions}
+        exercises={exercises}
+        workouts={workouts}
+        readOnly={viewer?.kind === "demo"}
+      />
       <FavoriteExercises exercises={exercises} workouts={workouts} />
     </div>
   )

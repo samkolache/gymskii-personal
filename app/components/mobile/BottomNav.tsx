@@ -14,6 +14,8 @@ import {
 import { cn } from "@/lib/utils"
 import { WorkoutPickerDialog } from "@/app/components/mobile/WorkoutPickerDialog"
 import { CoachChatDialog } from "@/app/components/shared/CoachChatDialog"
+import { LibraryDialog } from "@/app/components/shared/LibraryDialog"
+import type { LibrarySetup } from "@/lib/home"
 
 // `useSelectedLayoutSegment` returns null at "/", so that's the home segment.
 // Coach opens the chat modal in place rather than navigating to /coach.
@@ -34,11 +36,19 @@ const variants = {
   primary: "bg-primary text-primary-foreground",
 } as const
 
-export default function BottomNav({ hideOnHome }: { hideOnHome?: boolean }) {
+type BottomNavProps = {
+  hideOnHome?: boolean
+  // Set while a new user has no workout to track: "Track workout" then opens
+  // the library on the step they're missing instead of the picker.
+  setup?: LibrarySetup | null
+}
+
+export default function BottomNav({ hideOnHome, setup }: BottomNavProps) {
   const active = useSelectedLayoutSegment()
   const [open, setOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [coachOpen, setCoachOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
 
   // Close the action menu when the route changes (adjusting state during render
   // rather than in an effect, per the React docs).
@@ -48,6 +58,7 @@ export default function BottomNav({ hideOnHome }: { hideOnHome?: boolean }) {
     setOpen(false)
     setPickerOpen(false)
     setCoachOpen(false)
+    setLibraryOpen(false)
   }
 
   // Escape closes it too.
@@ -88,9 +99,17 @@ export default function BottomNav({ hideOnHome }: { hideOnHome?: boolean }) {
             !open && "pointer-events-none"
           )}
         >
-          {actions.map(({ id, label, Icon, variant }, i) => (
+          {actions.map(({ id, Icon, variant, ...action }, i) => {
+            const blocked = id === "track" && setup
+            const label = !blocked
+              ? action.label
+              : setup.step === "exercise"
+                ? "Add exercises first"
+                : "Create a workout first"
+
+            return (
             <li
-              key={label}
+              key={id}
               className={cn(
                 "transition-all duration-200 ease-out",
                 open
@@ -107,18 +126,21 @@ export default function BottomNav({ hideOnHome }: { hideOnHome?: boolean }) {
                   aria-label={label}
                   onClick={() => {
                     setOpen(false)
-                    if (id === "track") setPickerOpen(true)
+                    if (blocked) setLibraryOpen(true)
+                    else if (id === "track") setPickerOpen(true)
                   }}
                   className={cn(
                     "flex size-11 items-center justify-center rounded-full transition-colors",
-                    variants[variant]
+                    variants[variant],
+                    blocked && "opacity-50"
                   )}
                 >
                   <Icon className="size-5" aria-hidden="true" />
                 </button>
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
 
         {/* The "+" overlaps the bar's top edge, so it lives outside the grid. */}
@@ -184,6 +206,15 @@ export default function BottomNav({ hideOnHome }: { hideOnHome?: boolean }) {
 
       <WorkoutPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} />
       <CoachChatDialog open={coachOpen} onOpenChange={setCoachOpen} />
+      {setup && (
+        <LibraryDialog
+          open={libraryOpen}
+          onOpenChange={setLibraryOpen}
+          exercises={setup.exercises}
+          workouts={setup.workouts}
+          startOn={setup.step}
+        />
+      )}
     </>
   )
 }

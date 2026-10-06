@@ -1,13 +1,15 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { X } from "lucide-react"
+import { Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   addExerciseToWorkout,
+  deleteWorkout,
   removeExerciseFromWorkout,
   type EditWorkoutResult,
 } from "@/app/exercises/actions"
+import { ConfirmDelete } from "@/app/components/shared/ConfirmDelete"
 import { selectClass } from "@/app/components/shared/fieldStyles"
 import type { ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import type { LibraryWorkout } from "@/lib/workouts"
@@ -18,14 +20,17 @@ type WorkoutEditorProps = {
   // The whole catalog: the workout's rows are looked up in it, and the rest
   // are what can still be added.
   exercises: ExerciseRow[]
+  // Called once the workout is gone, to leave its view.
+  onDeleted?: () => void
   className?: string
 }
 
 // A saved workout's exercises, with a remove button on each and a picker to
 // add more. Each edit saves on its own; the list settles when the action's
-// re-render lands.
-export function WorkoutEditor({ workout, exercises, className }: WorkoutEditorProps) {
+// re-render lands. Deleting the workout itself asks twice.
+export function WorkoutEditor({ workout, exercises, onDeleted, className }: WorkoutEditorProps) {
   const [pickedId, setPickedId] = useState("")
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startEdit] = useTransition()
 
@@ -114,6 +119,22 @@ export function WorkoutEditor({ workout, exercises, className }: WorkoutEditorPr
         <Button className="h-10 text-paragraph" disabled={!pickedId || pending} onClick={add}>
           Add
         </Button>
+      </div>
+
+      <div className="mt-2 flex flex-col border-t border-divider pt-4">
+        {deleting ? (
+          <ConfirmDelete
+            question={`Delete ${workout.title}? Sessions already logged from it are kept.`}
+            action={() => deleteWorkout(workout.id)}
+            onCancel={() => setDeleting(false)}
+            onDeleted={onDeleted}
+          />
+        ) : (
+          <Button variant="destructive" className="self-center" onClick={() => setDeleting(true)}>
+            <Trash2 aria-hidden="true" />
+            Delete workout
+          </Button>
+        )}
       </div>
     </div>
   )

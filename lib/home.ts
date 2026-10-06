@@ -1,5 +1,9 @@
+import { cache } from "react"
 import { connection } from "next/server"
-import { dataUserId } from "@/lib/auth"
+import { dataUserId, getViewer } from "@/lib/auth"
+import { getAllExercises } from "@/lib/exercises"
+import { getWorkoutLibrary, type LibraryWorkout } from "@/lib/workouts"
+import { toExerciseRow, type ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import { supabaseAdmin } from "@/lib/supabase/server"
 import { getRecentSessions, formatSessionDay } from "@/lib/workout-history"
 import { TIME_ZONE } from "@/lib/health"
@@ -232,3 +236,75 @@ function weekIndex(at: Date, windowStart: Date) {
   const days = Math.round((startOfWeek(at).getTime() - windowStart.getTime()) / DAY_MS)
   return Math.round(days / 7)
 }
+
+// ---------------------------------------------------------------------------
+// First-run setup
+// ---------------------------------------------------------------------------
+
+// What a new user still has to do before the app has anything to show:
+// add an exercise, build a workout from exercises, then track a session.
+export type SetupStep = "exercise" | "workout" | "session"
+
+// Read from the data rather than a flag, so each prompt clears itself as soon
+// as its step is done. null once a session is logged — and for the demo and
+// the signed-out, who have nothing to set up.
+//
+// Never throws: the layout asks on every page, and a prompt that can't be
+// worked out is better left off than taking the page down with it.
+export const getSetupStep = cache(async (): Promise<SetupStep | null> => {
+  const viewer = await getViewer()
+  if (!viewer || viewer.kind === "demo") return null
+
+  await connection()
+
+  // One row is enough to know. Fetched rather than counted with a HEAD
+  // request, whose failures come back with no message to log.
+  const has = async (table: "exercises" | "workouts" | "workout_sessions") => {
+    const { data, error } = await supabaseAdmin
+      .from(table)
+      .select("id")
+      .eq("user_id", viewer.userId)
+      .limit(1)
+
+    if (error) throw new Error(`${table}: ${error.message}`)
+    return data.length > 0
+  }
+
+  try {
+    const [exercises, workouts, sessions] = await Promise.all([
+      has("exercises"),
+      has("workouts"),
+      has("workout_sessions"),
+    ])
+
+    if (!exercises) return "exercise"
+    if (!workouts) return "workout"
+    if (!sessions) return "session"
+    return null
+  } catch (error) {
+    console.error("Setup prompt unavailable:", error)
+    return null
+  }
+})
+
+// The two steps done in the library, with what its modal needs to open there.
+export type LibrarySetup = {
+  step: "exercise" | "workout"
+  exercises: ExerciseRow[]
+  workouts: LibraryWorkout[]
+}
+
+// null when there's nothing left to do in the library. Cached, as the layout's
+// nav and the home banner both ask in one render.
+export const getLibrarySetup = cache(async (): Promise<LibrarySetup | null> => {
+  const step = await getSetupStep()
+  if (step !== "exercise" && step !== "workout") return null
+
+  try {
+    const [exercises, workouts] = await Promise.all([getAllExercises(), getWorkoutLibrary()])
+    return { step, exercises: exercises.map(toExerciseRow), workouts }
+  } catch (error) {
+    console.error("Setup prompt unavailable:", error)
+    return null
+  }
+})

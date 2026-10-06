@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, Plus } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { BestSetReadout } from "@/app/components/shared/BestSetReadout"
 import { LibraryButton } from "@/app/components/shared/LibraryDialog"
@@ -28,7 +28,9 @@ export function FavoriteExercises({ exercises, workouts }: FavoriteExercisesProp
         <CardContent>
           {favorites.length === 0 ? (
             <CardDescription className="text-dash-body">
-              Star an exercise in the library to keep its PR here.
+              {exercises.length === 0
+                ? "No exercises yet."
+                : "Star an exercise in the library to keep its PR here."}
             </CardDescription>
           ) : (
             <ul className="flex flex-col">
@@ -53,10 +55,22 @@ export function FavoriteExercises({ exercises, workouts }: FavoriteExercisesProp
           )}
         </CardContent>
         <CardContent>
-          <LibraryButton className={cardCtaClass} exercises={exercises} workouts={workouts}>
-            <span className="text-dash-body font-semibold">View all exercises</span>
-            <ArrowRight aria-hidden="true" />
-          </LibraryButton>
+          {exercises.length === 0 ? (
+            <LibraryButton
+              className={cardCtaClass}
+              exercises={exercises}
+              workouts={workouts}
+              startOn="exercise"
+            >
+              <Plus aria-hidden="true" />
+              <span className="text-dash-body font-semibold">Add your first exercise</span>
+            </LibraryButton>
+          ) : (
+            <LibraryButton className={cardCtaClass} exercises={exercises} workouts={workouts}>
+              <span className="text-dash-body font-semibold">View all exercises</span>
+              <ArrowRight aria-hidden="true" />
+            </LibraryButton>
+          )}
         </CardContent>
       </Card>
     </section>

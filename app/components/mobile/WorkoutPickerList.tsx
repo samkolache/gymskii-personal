@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { Play, Plus } from "lucide-react"
-import { EMPTY_WORKOUT, useActiveWorkout } from "@/app/components/mobile/activeWorkout"
+import { Play } from "lucide-react"
+import { useActiveWorkout } from "@/app/components/mobile/activeWorkout"
 import type { WorkoutTemplate } from "@/lib/workouts"
 import { cn } from "@/lib/utils"
 
@@ -12,10 +12,18 @@ type WorkoutPickerListProps = {
   onSelect?: () => void
 }
 
-// Saved workouts plus an empty one. Shared by the sheet and the /workout page.
+// The saved workouts. Shared by the sheet and the /workout page.
 // A workout already in progress is marked, and its button resumes it.
 export function WorkoutPickerList({ workouts, onSelect }: WorkoutPickerListProps) {
   const activeKey = useActiveWorkout()?.key
+
+  if (workouts.length === 0) {
+    return (
+      <p className="text-caption text-muted-foreground">
+        No workouts yet — create one in the library first.
+      </p>
+    )
+  }
 
   return (
     <ul className="flex flex-col gap-3">
@@ -60,17 +68,6 @@ export function WorkoutPickerList({ workouts, onSelect }: WorkoutPickerListProps
           </li>
         )
       })}
-
-      <li>
-        <Link
-          href="/workout/empty"
-          onClick={onSelect}
-          className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-paragraph text-muted-foreground transition-colors outline-none hover:border-primary hover:text-primary-text focus-visible:border-ring"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          {activeKey === EMPTY_WORKOUT ? "Resume empty workout" : "Empty workout — add as I go"}
-        </Link>
-      </li>
     </ul>
   )
 }

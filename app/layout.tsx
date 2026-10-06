@@ -6,6 +6,7 @@ import BottomNav from "@/app/components/mobile/BottomNav";
 import { DemoBanner } from "@/app/components/shared/DemoBanner";
 import { ThemeSync } from "@/app/components/shared/ThemeToggle";
 import { isPhone } from "@/lib/device";
+import { getLibrarySetup } from "@/lib/home";
 
 const ibmPlexSans = IBM_Plex_Sans({
   variable: "--font-ibm-plex-sans",
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Off a phone, home is the web dashboard, which has its own navbar.
   const hideOnHome = !(await isPhone());
+  const setup = await getLibrarySetup();
 
   return (
     <html
@@ -50,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <ActiveWorkoutBar hideOnHome={hideOnHome} />
         </main>
-        <BottomNav hideOnHome={hideOnHome} />
+        <BottomNav hideOnHome={hideOnHome} setup={setup} />
       </body>
     </html>
   );

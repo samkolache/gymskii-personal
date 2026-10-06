@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk"
 import { after } from "next/server"
-import { asUser, dataUserId } from "@/lib/auth"
+import { asUser, dataUserId, OWNER_USER_ID } from "@/lib/auth"
 import { startOfWeek } from "@/lib/home"
 import { getSession, type WorkoutSession } from "@/lib/workout-history"
 import { sessionDetail } from "@/lib/coach/snapshot"
@@ -12,6 +12,7 @@ import {
   saveSuggestions,
   setRecapSession,
   setSuggestionsGeneratedAt,
+  takeCoachTurn,
   type Insights,
 } from "@/lib/coach/store"
 
@@ -89,6 +90,13 @@ ${STYLE}`,
   await saveSuggestions(suggestions)
 }
 
+// A note is a model call like any chat message, so it comes out of the same
+// daily allowance — otherwise saving workouts over and over would be a way
+// round the cap. Out of turns, the note waits for a later load.
+async function hasTurn(userId: string) {
+  return userId === OWNER_USER_ID || (await takeCoachTurn()) === "ok"
+}
+
 // What the AI Coach card renders — and where both notes are triggered. Each is
 // written once the response is out, so this load still shows the old note and
 // the next one has the new:
@@ -138,6 +146,7 @@ export async function loadInsights(): Promise<Insights | null> {
     after(() =>
       asUser(userId, async () => {
         try {
+          if (!(await hasTurn(userId))) return
           await setRecapSession(session.id)
           try {
             await generateRecap(session, system)
@@ -156,6 +165,7 @@ export async function loadInsights(): Promise<Insights | null> {
     after(() =>
       asUser(userId, async () => {
         try {
+          if (!(await hasTurn(userId))) return
           await setSuggestionsGeneratedAt(new Date().toISOString())
           try {
             await generateSuggestions(system)

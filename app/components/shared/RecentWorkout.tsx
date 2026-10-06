@@ -1,4 +1,6 @@
-import { ArrowRight } from "lucide-react"
+import Link from "next/link"
+import { ArrowRight, Play, Plus } from "lucide-react"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -7,7 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { LibraryButton } from "@/app/components/shared/LibraryDialog"
 import { ProgressButton } from "@/app/components/shared/ProgressDialog"
+import { cn } from "@/lib/utils"
+import type { LibraryWorkout } from "@/lib/workouts"
 import type { ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import type { SessionView } from "@/lib/workout-history"
 
@@ -23,11 +28,14 @@ type RecentWorkoutProps = {
   // Newest first. The card shows the first; "View full session" opens the rest.
   sessions: SessionView[]
   exercises: ExerciseRow[]
+  // Only on the phone's Progress page: with no session yet, the button leads
+  // to the first one instead — building a workout, then starting it.
+  workouts?: LibraryWorkout[]
   // The demo: the progress modal shows history but can't delete from it.
   readOnly?: boolean
 }
 
-export function RecentWorkout({ sessions, exercises, readOnly }: RecentWorkoutProps) {
+export function RecentWorkout({ sessions, exercises, workouts, readOnly }: RecentWorkoutProps) {
   const [session] = sessions
 
   // PRs take the first slots; the rest fill in the order they were performed.
@@ -113,15 +121,33 @@ export function RecentWorkout({ sessions, exercises, readOnly }: RecentWorkoutPr
           </CardContent>
         )}
         <CardContent>
-          <ProgressButton
-            className={cardCtaClass}
-            sessions={sessions}
-            exercises={exercises}
-            readOnly={readOnly}
-          >
-            <span className="text-dash-body font-semibold">View full session</span>
-            <ArrowRight aria-hidden="true" />
-          </ProgressButton>
+          {session || !workouts ? (
+            <ProgressButton
+              className={cardCtaClass}
+              sessions={sessions}
+              exercises={exercises}
+              readOnly={readOnly}
+            >
+              <span className="text-dash-body font-semibold">View full session</span>
+              <ArrowRight aria-hidden="true" />
+            </ProgressButton>
+          ) : workouts.length === 0 ? (
+            // A workout is built from exercises, so with none it opens on adding one.
+            <LibraryButton
+              className={cardCtaClass}
+              exercises={exercises}
+              workouts={workouts}
+              startOn={exercises.length === 0 ? "exercise" : "workout"}
+            >
+              <Plus aria-hidden="true" />
+              <span className="text-dash-body font-semibold">Create your first workout</span>
+            </LibraryButton>
+          ) : (
+            <Link href="/workout" className={cn(buttonVariants(), cardCtaClass)}>
+              <Play aria-hidden="true" />
+              <span className="text-dash-body font-semibold">Start your first workout</span>
+            </Link>
+          )}
         </CardContent>
       </Card>
     </section>
