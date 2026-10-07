@@ -63,6 +63,7 @@ export function Navbar({ exercises, workouts, sessions, profile, readOnly }: Nav
         aria-label="Settings"
         className="size-10 rounded-full border-primary-border bg-primary-subtle text-paragraph font-semibold text-primary-text hover:border-primary hover:bg-primary-subtle"
         profile={profile}
+        readOnly={readOnly}
       >
         {initial || <User className="size-4" />}
       </SettingsButton>

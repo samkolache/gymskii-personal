@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { DumbbellLoader } from "@/app/components/shared/DumbbellLoader"
 import { signInWithGoogle, viewDemo } from "./actions"
 
 export default async function LoginPage({
@@ -37,6 +38,7 @@ export default async function LoginPage({
           <Button type="submit" variant="link" className="h-auto p-0">
             See my live dashboard
           </Button>
+          <DumbbellLoader label="Loading the dashboard" />
         </form>
       </div>
     </div>

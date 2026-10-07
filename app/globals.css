@@ -151,6 +151,25 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* DumbbellLoader: horizontal, quarter turn to vertical, quarter turn back to
+     horizontal, holding at each. Lucide draws the dumbbell on the diagonal, so
+     45deg is level; it looks the same at 225deg, which makes the loop seamless. */
+  --animate-dumbbell-flip: dumbbell-flip 1.6s ease-in-out infinite;
+
+  @keyframes dumbbell-flip {
+    0%,
+    15% {
+      rotate: 45deg;
+    }
+    50%,
+    65% {
+      rotate: 135deg;
+    }
+    100% {
+      rotate: 225deg;
+    }
+  }
 }
 
 :root {

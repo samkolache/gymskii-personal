@@ -11,6 +11,8 @@ import type { ProfileForm } from "@/lib/profile"
 type SettingsData = {
   // null when the profile row was never seeded.
   profile: ProfileForm | null
+  // The demo: no account to reconnect or sign out of.
+  readOnly?: boolean
 }
 
 type SettingsDialogProps = SettingsData & {
@@ -20,7 +22,7 @@ type SettingsDialogProps = SettingsData & {
 
 // The profile form from the mobile settings page. A sheet on a phone, a
 // centered panel from sm up.
-export function SettingsDialog({ open, onOpenChange, profile }: SettingsDialogProps) {
+export function SettingsDialog({ open, onOpenChange, profile, readOnly }: SettingsDialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -50,7 +52,7 @@ export function SettingsDialog({ open, onOpenChange, profile }: SettingsDialogPr
                 No profile found for this account.
               </p>
             )}
-            <AccountActions />
+            <AccountActions readOnly={readOnly} />
           </div>
         </DialogPrimitive.Popup>
       </DialogPrimitive.Portal>
@@ -62,13 +64,13 @@ type SettingsButtonProps = SettingsData & Omit<ComponentProps<typeof Button>, "o
 
 // A button that opens the settings modal — for server components like the
 // desktop Navbar, which can't hold the open state themselves.
-export function SettingsButton({ profile, ...props }: SettingsButtonProps) {
+export function SettingsButton({ profile, readOnly, ...props }: SettingsButtonProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <>
       <Button aria-haspopup="dialog" {...props} onClick={() => setOpen(true)} />
-      <SettingsDialog open={open} onOpenChange={setOpen} profile={profile} />
+      <SettingsDialog open={open} onOpenChange={setOpen} profile={profile} readOnly={readOnly} />
     </>
   )
 }

@@ -2,7 +2,12 @@ import { AccountActions } from "@/app/components/shared/AccountActions"
 import { ProfileFormFields } from "@/app/components/shared/ProfileFormFields"
 import type { ProfileForm } from "@/lib/profile"
 
-export function SettingsScreen({ profile }: { profile: ProfileForm }) {
+type SettingsScreenProps = {
+  profile: ProfileForm
+  readOnly?: boolean
+}
+
+export function SettingsScreen({ profile, readOnly }: SettingsScreenProps) {
   return (
     <div className="px-4 py-5">
       <div className="mb-4">
@@ -14,7 +19,7 @@ export function SettingsScreen({ profile }: { profile: ProfileForm }) {
         profile={profile}
         className="rounded-xl border border-border bg-card p-4 shadow-elev-1"
       />
-      <AccountActions />
+      <AccountActions readOnly={readOnly} />
     </div>
   )
 }
