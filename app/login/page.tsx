@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { DumbbellLoader } from "@/app/components/shared/DumbbellLoader"
-import { signInWithGoogle, viewDemo } from "./actions"
+import { viewDemo } from "./actions"
+import { LoginGate } from "./LoginGate"
 
 export default async function LoginPage({
   searchParams,
@@ -19,16 +20,14 @@ export default async function LoginPage({
           </p>
         </div>
 
-        <form action={signInWithGoogle} className="flex flex-col gap-3">
-          <Button type="submit" size="lg">
-            Continue with Google
-          </Button>
+        <div className="flex flex-col gap-3">
+          <LoginGate />
           {failed && (
             <span className="text-caption text-danger">
               That didn&apos;t work. Try signing in again.
             </span>
           )}
-        </form>
+        </div>
 
         <form
           action={viewDemo}
