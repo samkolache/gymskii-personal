@@ -165,7 +165,13 @@ export default function ExerciseProgressionChart({
               <SelectTrigger aria-label="Exercise" className="max-w-44 border-border-strong bg-bg-control">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent align="end" alignItemWithTrigger={false}>
+              {/* About five rows tall, so it fits below the trigger instead of
+                  flipping up, and wide enough to read a long name. */}
+              <SelectContent
+                align="end"
+                alignItemWithTrigger={false}
+                className="max-h-[min(10rem,var(--available-height))] w-auto max-w-72 min-w-(--anchor-width)"
+              >
                 {exercises.map((e) => (
                   <SelectItem key={e.id} value={e.id}>
                     {e.name}

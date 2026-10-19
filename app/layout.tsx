@@ -1,23 +1,12 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import { ibmPlexMono, ibmPlexSans } from "@/app/fonts";
 import { ActiveWorkoutBar } from "@/app/components/mobile/ActiveWorkoutBar";
 import BottomNav from "@/app/components/mobile/BottomNav";
 import { DemoBanner } from "@/app/components/shared/DemoBanner";
 import { ThemeSync } from "@/app/components/shared/ThemeToggle";
 import { isPhone } from "@/lib/device";
 import { getLibrarySetup } from "@/lib/home";
-
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-ibm-plex-sans",
-  subsets: ["latin"],
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-ibm-plex-mono",
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "gymskii",
