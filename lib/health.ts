@@ -19,8 +19,8 @@ export const HEALTH_SCOPES = [
 ]
 
 // "Today" is the user's day, not the server's — a UTC host would otherwise
-// roll the tiles over at 8pm.
-export const TIME_ZONE = "America/New_York"
+// roll the tiles over at 7pm.
+export const TIME_ZONE = "America/Chicago"
 
 // Read lazily rather than thrown at import like lib/auth: a missing Fitbit
 // config should blank two tiles, not take the dashboard down.
