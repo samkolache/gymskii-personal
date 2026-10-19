@@ -6,8 +6,9 @@ import { DEMO_COOKIE } from "@/lib/demo"
 // cookie (Server Components can't write cookies, so it has to happen here),
 // and send anyone who is neither signed in nor in the demo to /login.
 
-// Reachable signed out: the sign-in page and the OAuth return.
-const PUBLIC_PATHS = ["/login", "/auth"]
+// Reachable signed out: the sign-in page, the OAuth return, and the privacy
+// policy Google's OAuth review links to.
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy-policy"]
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
