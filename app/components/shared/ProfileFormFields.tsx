@@ -11,11 +11,9 @@ import {
 } from "@/lib/fitness-levels"
 import type { ProfileForm } from "@/lib/profile"
 import { cn } from "@/lib/utils"
-import { labelClass } from "./fieldStyles"
+import FieldSelect from "./FieldSelect"
+import { labelClass, selectClass } from "./fieldStyles"
 
-// Native <select>, styled to match the shadcn Input
-const selectClass =
-  "h-10 w-full min-w-0 rounded-lg border border-input bg-surface-2 px-2.5 text-paragraph text-foreground outline-none focus-visible:border-ring"
 const inputClass = "h-10 bg-surface-2 text-paragraph"
 
 type Fields = {
@@ -199,18 +197,17 @@ export function ProfileFormFields({ profile, className }: ProfileFormFieldsProps
 
       <label className="flex flex-col gap-2">
         <span className={labelClass}>Fitness level</span>
-        <select
+        <FieldSelect
+          aria-label="Fitness level"
+          options={[
+            { value: "", label: "Not set" },
+            ...FITNESS_LEVELS.map((level) => ({ value: level, label: FITNESS_LEVEL_LABELS[level] })),
+          ]}
           value={fields.fitnessLevel}
-          onChange={(e) => set("fitnessLevel", e.target.value)}
+          onValueChange={(level) => set("fitnessLevel", level)}
+          placeholder="Not set"
           className={selectClass}
-        >
-          <option value="">Not set</option>
-          {FITNESS_LEVELS.map((level) => (
-            <option key={level} value={level}>
-              {FITNESS_LEVEL_LABELS[level]}
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       <label className="flex flex-col gap-2">

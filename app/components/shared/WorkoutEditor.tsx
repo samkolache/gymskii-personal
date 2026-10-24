@@ -11,6 +11,7 @@ import {
 } from "@/app/exercises/actions"
 import { ConfirmDelete } from "@/app/components/shared/ConfirmDelete"
 import { selectClass } from "@/app/components/shared/fieldStyles"
+import FieldSelect from "@/app/components/shared/FieldSelect"
 import type { ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import type { LibraryWorkout } from "@/lib/workouts"
 import { cn } from "@/lib/utils"
@@ -100,22 +101,15 @@ export function WorkoutEditor({ workout, exercises, onDeleted, className }: Work
       {error && <p className="text-caption text-danger">{error}</p>}
 
       <div className="grid grid-cols-[1fr_4.5rem] gap-2">
-        <select
-          value={pickedId}
-          onChange={(e) => setPickedId(e.target.value)}
+        <FieldSelect
           aria-label={`Exercise to add to ${workout.title}`}
+          options={addable.map((ex) => ({ value: ex.id, label: ex.name }))}
+          value={pickedId}
+          onValueChange={setPickedId}
+          placeholder={addable.length === 0 ? "All exercises added" : "Add an exercise"}
           disabled={addable.length === 0}
-          className={cn(selectClass, "disabled:opacity-50")}
-        >
-          <option value="">
-            {addable.length === 0 ? "All exercises added" : "Add an exercise"}
-          </option>
-          {addable.map((ex) => (
-            <option key={ex.id} value={ex.id}>
-              {ex.name}
-            </option>
-          ))}
-        </select>
+          className={selectClass}
+        />
         <Button className="h-10 text-paragraph" disabled={!pickedId || pending} onClick={add}>
           Add
         </Button>

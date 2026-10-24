@@ -20,6 +20,7 @@ import {
   type ActiveWorkout,
   type Entry,
 } from "@/app/components/mobile/activeWorkout"
+import FieldSelect from "@/app/components/shared/FieldSelect"
 import type { TrackableExercise, WorkoutPlan } from "@/lib/workouts"
 import { cn } from "@/lib/utils"
 
@@ -400,34 +401,20 @@ function TrackerSession({ plan, workoutKey, resume }: TrackerSessionProps) {
 
         <div className="flex flex-col gap-5 px-4 pt-2 pb-6">
           {addable.length > 0 && (
-            // The native picker, laid invisibly over a button drawn to match.
-            <div className="relative">
-              <select
-                aria-label="Add exercise"
-                value=""
-                onChange={(e) => {
-                  const ex = addable.find((c) => c.id === e.target.value)
-                  if (ex) setExercises((list) => [...list, ex])
-                }}
-                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-              >
-                <option value="" disabled>
-                  Add exercise
-                </option>
-                {addable.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.muscleGroup}
-                  </option>
-                ))}
-              </select>
-              <div
-                aria-hidden="true"
-                className="flex h-12 items-center justify-center gap-2 rounded-xl border border-dashed border-border text-paragraph text-muted-foreground peer-focus-visible:border-ring"
-              >
-                <Plus className="size-4" />
-                Add exercise
-              </div>
-            </div>
+            // Never holds a value: picking one appends the exercise and resets.
+            <FieldSelect
+              aria-label="Add exercise"
+              options={addable.map((c) => ({ value: c.id, label: `${c.name} · ${c.muscleGroup}` }))}
+              value=""
+              onValueChange={(id) => {
+                const ex = addable.find((c) => c.id === id)
+                if (ex) setExercises((list) => [...list, ex])
+              }}
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border text-paragraph text-muted-foreground outline-none focus-visible:border-ring"
+            >
+              <Plus className="size-4" />
+              Add exercise
+            </FieldSelect>
           )}
 
           <label className="flex flex-col gap-2">

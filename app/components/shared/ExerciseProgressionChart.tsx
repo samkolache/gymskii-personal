@@ -23,13 +23,7 @@ import {
   ChartTooltip,
   type ChartConfig,
 } from "@/components/ui/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import FieldSelect from "@/app/components/shared/FieldSelect"
 
 /* Recharts needs literal color strings, so read the tokens rather than re-typing hex. */
 const ACCENT = "var(--primary)"
@@ -156,28 +150,14 @@ export default function ExerciseProgressionChart({
         </CardTitle>
         {exercises.length > 0 && (
           <CardAction>
-            <Select
-              items={exercises.map((e) => ({ value: e.id, label: e.name }))}
-              value={selectedId}
-              onValueChange={(id) => id && setSelectedId(id)}
-            >
-              <SelectTrigger aria-label="Exercise" className="max-w-44 border-border-strong bg-bg-control">
-                <SelectValue />
-              </SelectTrigger>
-              {/* About five rows tall, so it fits below the trigger instead of
-                  flipping up, and wide enough to read a long name. */}
-              <SelectContent
-                align="end"
-                alignItemWithTrigger={false}
-                className="max-h-[min(10rem,var(--available-height))] w-auto max-w-72 min-w-(--anchor-width)"
-              >
-                {exercises.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <FieldSelect
+              aria-label="Exercise"
+              options={exercises.map((e) => ({ value: e.id, label: e.name }))}
+              value={selectedId ?? ""}
+              onValueChange={setSelectedId}
+              align="end"
+              className="max-w-44 border-border-strong bg-bg-control"
+            />
           </CardAction>
         )}
       </CardHeader>

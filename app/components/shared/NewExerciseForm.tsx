@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { createExercise } from "@/app/exercises/actions"
 import { inputClass, labelClass, selectClass } from "@/app/components/shared/fieldStyles"
+import FieldSelect from "@/app/components/shared/FieldSelect"
 import { MUSCLE_GROUPS, type MuscleGroup } from "@/lib/muscle-groups"
 import { EQUIPMENT_TYPES, type EquipmentType } from "@/lib/equipment"
 import { cn } from "@/lib/utils"
@@ -90,27 +91,21 @@ export function NewExerciseForm({ onClose, className }: NewExerciseFormProps) {
         maxLength={80}
         className={inputClass}
       />
-      <select
-        value={draft.muscleGroup}
-        onChange={(e) => setDraft({ ...draft, muscleGroup: e.target.value as MuscleGroup })}
+      <FieldSelect
         aria-label="Muscle group"
+        options={MUSCLE_GROUPS.map((g) => ({ value: g, label: g }))}
+        value={draft.muscleGroup}
+        onValueChange={(g) => setDraft({ ...draft, muscleGroup: g as MuscleGroup })}
         className={selectClass}
-      >
-        {MUSCLE_GROUPS.map((g) => (
-          <option key={g}>{g}</option>
-        ))}
-      </select>
+      />
       <div className="grid grid-cols-2 gap-2.5">
-        <select
-          value={draft.equipment}
-          onChange={(e) => setDraft({ ...draft, equipment: e.target.value as EquipmentType })}
+        <FieldSelect
           aria-label="Equipment"
+          options={EQUIPMENT_TYPES.map((t) => ({ value: t, label: t }))}
+          value={draft.equipment}
+          onValueChange={(t) => setDraft({ ...draft, equipment: t as EquipmentType })}
           className={selectClass}
-        >
-          {EQUIPMENT_TYPES.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
+        />
         {/* Drives the 1RM fix — without it Pull-ups score zero. */}
         <button
           type="button"
