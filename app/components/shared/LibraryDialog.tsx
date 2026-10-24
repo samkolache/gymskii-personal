@@ -18,6 +18,7 @@ import type { ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import { MUSCLE_GROUPS, type MuscleGroup } from "@/lib/muscle-groups"
 import type { LibraryWorkout } from "@/lib/workouts"
 import { cn } from "@/lib/utils"
+import { labelClass } from "./fieldStyles"
 
 type LibraryData = {
   exercises: ExerciseRow[]
@@ -41,8 +42,6 @@ const NEW = "new"
 
 // Tailwind's sm. Only read in handlers, to pick where "back" lands.
 const isPhoneWidth = () => !window.matchMedia("(min-width: 40rem)").matches
-
-const labelClass = "font-mono text-caption font-medium uppercase tracking-widest text-muted-foreground"
 
 // Star, exercise, last trained, best set, delete — shared by the header and
 // the rows.
@@ -376,7 +375,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                     ))}
                   </div>
 
-                  <div className="flex flex-none items-baseline justify-between gap-3 px-4 pb-2 text-dash-caption uppercase tracking-wider text-text-tertiary">
+                  <div className="flex flex-none items-baseline justify-between gap-3 px-4 pb-2 label text-text-tertiary">
                     <span>
                       <span className="font-mono">{cards.length}</span> shown
                     </span>
@@ -424,7 +423,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                           <div className="flex flex-col items-end gap-0.5">
                             <BestSetReadout best={ex.best} />
                             {ex.lastPerformedAt && (
-                              <span className="text-dash-caption text-text-tertiary">{ex.lastLabel}</span>
+                              <span className="text-small text-text-tertiary">{ex.lastLabel}</span>
                             )}
                           </div>
                           <button
@@ -449,7 +448,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                     ) : (
                       <Button className={cardCtaClass} onClick={() => setAdding(true)}>
                         <Plus aria-hidden="true" />
-                        <span className="text-dash-body font-semibold">Add exercise</span>
+                        <span className="text-caption font-semibold">Add exercise</span>
                       </Button>
                     )}
                   </div>
@@ -572,7 +571,7 @@ function FilterChip({ label, count, icon, active, onClick }: FilterChipProps) {
       {label}
       <span
         className={cn(
-          "font-mono text-dash-caption",
+          "font-mono text-small",
           active ? "text-muted-foreground" : "text-text-tertiary",
         )}
       >

@@ -50,7 +50,7 @@ export function WorkoutPickerDialog({ open, onOpenChange }: WorkoutPickerDialogP
           <span aria-hidden="true" className="mx-auto h-1 w-10 flex-none rounded-full bg-border" />
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
-              <DialogPrimitive.Description className="text-caption uppercase tracking-wider text-text-tertiary">
+              <DialogPrimitive.Description className="label text-text-tertiary">
                 Your saved splits
               </DialogPrimitive.Description>
               <DialogPrimitive.Title className="text-h1">Start a workout</DialogPrimitive.Title>

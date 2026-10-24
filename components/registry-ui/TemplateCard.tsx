@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils"
 import type { TemplateCardProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 // A saved workout: its exercises in order.
 export function TemplateCard({ name, exercises }: TemplateCardProps) {
   return (
     <section className={cn(CARD, "flex flex-col overflow-hidden")}>
       <header className="flex flex-col gap-1 border-b border-divider p-4">
-        <p className={cn(EYEBROW, "text-text-tertiary")}>
+        <p className="eyebrow text-text-tertiary">
           Saved workout · {exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}
         </p>
         <h4 className="truncate">{name}</h4>
@@ -22,7 +22,7 @@ export function TemplateCard({ name, exercises }: TemplateCardProps) {
             <span className="font-mono text-text-tertiary tabular-nums">{i + 1}</span>
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{exercise.name}</span>
-              <span className="text-dash-caption text-text-tertiary">
+              <span className="text-small text-text-tertiary">
                 {exercise.muscleGroup}
                 {!exercise.logged && " · never logged"}
               </span>

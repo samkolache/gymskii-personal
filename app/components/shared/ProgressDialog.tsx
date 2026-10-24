@@ -14,6 +14,7 @@ import type { MuscleGroup } from "@/lib/muscle-groups"
 import type { SessionView } from "@/lib/workout-history"
 import { deleteWorkoutSession } from "@/app/workout/actions"
 import { cn } from "@/lib/utils"
+import { labelClass } from "./fieldStyles"
 
 type ProgressData = {
   // Newest first.
@@ -27,8 +28,6 @@ type ProgressDialogProps = ProgressData & {
   open: boolean
   onOpenChange: (open: boolean) => void
 }
-
-const labelClass = "font-mono text-caption font-medium uppercase tracking-widest text-muted-foreground"
 
 // Workout history and PRs. Picking a workout swaps the body for its detail,
 // with a back arrow to the list. A sheet on a phone, a centered panel from
@@ -188,7 +187,7 @@ function SessionList({ sessions, onSelect }: SessionListProps) {
       <dl className="grid grid-cols-3 divide-x divide-divider rounded-xl border border-divider">
         {stats.map((stat) => (
           <div key={stat.label} className="flex min-w-0 flex-col gap-1.5 px-3 py-4 sm:px-4">
-            <dt className="truncate text-dash-caption text-muted-foreground sm:text-caption">{stat.label}</dt>
+            <dt className="truncate text-small text-muted-foreground sm:text-caption">{stat.label}</dt>
             <dd className="font-mono text-h2 font-semibold whitespace-nowrap sm:text-h1">{stat.value}</dd>
           </div>
         ))}
@@ -234,7 +233,7 @@ function SessionRow({ session, onSelect }: SessionRowProps) {
       className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-3 text-left sm:gap-4 transition-colors outline-none hover:bg-bg-2 focus-visible:border-ring"
     >
       <span className="flex size-12 flex-col items-center justify-center rounded-lg bg-bg-chrome font-mono">
-        <span className="text-dash-caption uppercase tracking-wider text-muted-foreground">
+        <span className="label text-muted-foreground">
           {session.weekday}
         </span>
         <span className="text-heading-sm font-semibold">{session.dayOfMonth}</span>
@@ -303,7 +302,7 @@ function SessionDetail({ session, onDeleted }: SessionDetailProps) {
             key={stat.label}
             className="flex flex-col gap-1 rounded-xl border border-border bg-card px-3 py-2.5"
           >
-            <span className="text-caption uppercase tracking-wider text-muted-foreground">
+            <span className="label text-muted-foreground">
               {stat.label}
             </span>
             <span className="font-mono text-card-title">{stat.value}</span>

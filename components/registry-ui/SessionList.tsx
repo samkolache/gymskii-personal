@@ -1,14 +1,14 @@
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { SessionListProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 // Recent workouts, newest first.
 export function SessionList({ sessions }: SessionListProps) {
   return (
     <section className={cn(CARD, "flex flex-col overflow-hidden")}>
       <header className="flex flex-col gap-1 border-b border-divider p-4">
-        <p className={cn(EYEBROW, "text-text-tertiary")}>Last {sessions.length}</p>
+        <p className="eyebrow text-text-tertiary">Last {sessions.length}</p>
         <h4>Recent workouts</h4>
       </header>
 
@@ -20,7 +20,7 @@ export function SessionList({ sessions }: SessionListProps) {
           >
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate text-caption font-medium">{session.title}</span>
-              <span className="truncate text-dash-caption text-text-tertiary">
+              <span className="truncate text-small text-text-tertiary">
                 {session.day} · {session.duration} · {session.setCount}{" "}
                 {session.setCount === 1 ? "set" : "sets"}
               </span>

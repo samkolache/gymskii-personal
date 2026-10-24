@@ -31,7 +31,7 @@ export function Navbar({ exercises, workouts, sessions, profile, readOnly }: Nav
           <div className="flex items-center gap-2">
             {/* <Button className="h-10 gap-2 pl-3 pr-4 hover:bg-primary-hover rounded-4xl">
               <LayoutDashboard className="size-4" />
-              <span className="text-dash-body">DASHBOARD</span>
+              <span className="text-caption">DASHBOARD</span>
             </Button> */}
             <ProgressButton
               size="icon"

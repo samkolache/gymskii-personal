@@ -30,7 +30,7 @@ export async function NutritionStats({ profile }: { profile: Profile | null }) {
     <section>
       <Card className="h-full border border-border-subtle bg-bg-1 sheen-glass shadow-elev-1 inset-shadow-[0_1px_0_var(--border-highlight)] ring-0 [--card-spacing:--spacing(4)]">
         <CardContent className="flex flex-col gap-5">
-          <span className="font-mono text-dash-eyebrow font-medium uppercase text-text-tertiary">Nutrition</span>
+          <span className="eyebrow text-text-tertiary">Nutrition</span>
 
           <div className="flex items-center gap-6">
             <div className="relative flex size-32 shrink-0 items-center justify-center">
@@ -64,13 +64,13 @@ export async function NutritionStats({ profile }: { profile: Profile | null }) {
               <div className="relative flex flex-col items-center">
                 <span
                   className={cn(
-                    "font-mono text-dash-kpi font-semibold",
+                    "font-mono text-h1 font-semibold",
                     calories.over ? "text-warning" : "text-foreground",
                   )}
                 >
                   {calories.remaining == null ? "—" : Math.abs(calories.remaining).toLocaleString("en-US")}
                 </span>
-                <span className="text-dash-small text-muted-foreground">
+                <span className="text-small text-muted-foreground">
                   {profile?.calorieGoal == null
                     ? "no goal set"
                     : calories.over
@@ -82,18 +82,18 @@ export async function NutritionStats({ profile }: { profile: Profile | null }) {
 
             <dl className="flex min-w-0 flex-1 flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <dt className="text-dash-caption text-muted-foreground">Eaten</dt>
-                <dd className="text-dash-body text-muted-foreground">
-                  <span className="font-mono text-dash-h3 font-semibold text-foreground">
+                <dt className="text-small text-muted-foreground">Eaten</dt>
+                <dd className="text-caption text-muted-foreground">
+                  <span className="font-mono text-h2 font-semibold text-foreground">
                     {nutrition?.calories.toLocaleString("en-US") ?? "—"}
                   </span>{" "}
                   cal
                 </dd>
               </div>
               <div className="flex flex-col gap-1 border-t border-divider pt-3">
-                <dt className="text-dash-caption text-muted-foreground">Daily goal</dt>
-                <dd className="text-dash-body text-muted-foreground">
-                  <span className="font-mono text-dash-h3 font-semibold text-foreground">
+                <dt className="text-small text-muted-foreground">Daily goal</dt>
+                <dd className="text-caption text-muted-foreground">
+                  <span className="font-mono text-h2 font-semibold text-foreground">
                     {profile?.calorieGoal?.toLocaleString("en-US") ?? "—"}
                   </span>{" "}
                   cal
@@ -111,11 +111,11 @@ export async function NutritionStats({ profile }: { profile: Profile | null }) {
                 style={{ "--progress-color": color } as React.CSSProperties}
                 className="flex-col gap-2 **:data-[slot=progress-track]:h-1.5"
               >
-                <span className="order-first flex items-center gap-2 text-dash-body font-medium text-foreground">
+                <span className="order-first flex items-center gap-2 text-caption font-medium text-foreground">
                   <span aria-hidden className="size-2 rounded-xs bg-(--progress-color)" />
                   {label}
                 </span>
-                <span className="order-last whitespace-nowrap text-dash-small text-muted-foreground">
+                <span className="order-last whitespace-nowrap text-small text-muted-foreground">
                   <span className={cn("font-mono", over ? "text-warning" : "text-foreground")}>
                     {eaten ?? "—"}
                   </span>

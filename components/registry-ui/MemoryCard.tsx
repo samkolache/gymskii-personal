@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils"
 import type { MemoryCardProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 // What the coach has saved about them between chats.
 export function MemoryCard({ notes }: MemoryCardProps) {
   return (
     <section className={cn(CARD, "flex flex-col gap-3 p-4")}>
       <header className="flex flex-col gap-1">
-        <p className={cn(EYEBROW, "text-ai-purple")}>Coach memory</p>
+        <p className="eyebrow text-ai-purple">Coach memory</p>
         <h4>What I remember</h4>
       </header>
 

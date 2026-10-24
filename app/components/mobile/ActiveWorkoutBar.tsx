@@ -42,7 +42,7 @@ export function ActiveWorkoutBar({ hideOnHome }: { hideOnHome?: boolean }) {
           )}
         />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-dash-caption uppercase tracking-wider text-text-tertiary">
+          <span className="label text-text-tertiary">
             {paused ? "Workout paused" : "Workout in progress"}
           </span>
           <span className="truncate font-medium">{active.title}</span>

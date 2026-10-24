@@ -21,13 +21,13 @@ export function FavoriteExercises({ exercises, workouts }: FavoriteExercisesProp
     <section>
       <Card className="border border-border-subtle bg-bg-1 sheen-glass shadow-elev-1 inset-shadow-[0_1px_0_var(--border-highlight)] ring-0 [--card-spacing:--spacing(4)]">
         <CardHeader>
-          <CardDescription className="font-mono text-dash-eyebrow font-medium uppercase text-text-tertiary">
+          <CardDescription className="eyebrow text-text-tertiary">
             Favorite exercises
           </CardDescription>
         </CardHeader>
         <CardContent>
           {favorites.length === 0 ? (
-            <CardDescription className="text-dash-body">
+            <CardDescription className="text-caption">
               {exercises.length === 0
                 ? "No exercises yet."
                 : "Star an exercise in the library to keep its PR here."}
@@ -40,15 +40,15 @@ export function FavoriteExercises({ exercises, workouts }: FavoriteExercisesProp
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-divider py-3 last:pb-0"
                 >
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="truncate text-dash-body font-medium text-foreground">
+                    <span className="truncate text-caption font-medium text-foreground">
                       {ex.name}
                     </span>
-                    <span className="truncate text-dash-small text-muted-foreground">
+                    <span className="truncate text-small text-muted-foreground">
                       {ex.muscleGroup}
                       {ex.best && ` · ${ex.best.date}`}
                     </span>
                   </div>
-                  <BestSetReadout best={ex.best} className="text-dash-body" />
+                  <BestSetReadout best={ex.best} className="text-caption" />
                 </li>
               ))}
             </ul>
@@ -63,11 +63,11 @@ export function FavoriteExercises({ exercises, workouts }: FavoriteExercisesProp
               startOn="exercise"
             >
               <Plus aria-hidden="true" />
-              <span className="text-dash-body font-semibold">Add your first exercise</span>
+              <span className="text-caption font-semibold">Add your first exercise</span>
             </LibraryButton>
           ) : (
             <LibraryButton className={cardCtaClass} exercises={exercises} workouts={workouts}>
-              <span className="text-dash-body font-semibold">View all exercises</span>
+              <span className="text-caption font-semibold">View all exercises</span>
               <ArrowRight aria-hidden="true" />
             </LibraryButton>
           )}
