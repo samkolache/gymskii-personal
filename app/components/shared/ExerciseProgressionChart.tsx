@@ -23,13 +23,7 @@ import {
   ChartTooltip,
   type ChartConfig,
 } from "@/components/ui/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import FieldSelect from "@/app/components/shared/FieldSelect"
 
 /* Recharts needs literal color strings, so read the tokens rather than re-typing hex. */
 const ACCENT = "var(--primary)"
@@ -147,38 +141,23 @@ export default function ExerciseProgressionChart({
       />
 
       <CardHeader className="relative">
-        <CardDescription className="label text-text-tertiary">
+        <CardDescription className="eyebrow text-text-tertiary">
           Progression · Top set
         </CardDescription>
-        <CardTitle className="flex items-baseline gap-1.5 text-h2 font-normal text-muted-foreground">
+        <CardTitle className="col-start-1 flex items-baseline gap-1.5 text-h2 font-normal text-muted-foreground">
           <span className="font-mono text-pr font-semibold text-foreground">{latestLoad ?? "—"}</span>
           {latestLoad != null && "lbs"}
         </CardTitle>
         {exercises.length > 0 && (
-          // On the dashboard the select drops under the readout when the card is narrow.
-          <CardAction className="md:@max-[26.5rem]/card-header:col-start-1 md:@max-[26.5rem]/card-header:row-span-1 md:@max-[26.5rem]/card-header:row-start-3 md:@max-[26.5rem]/card-header:mt-2 md:@max-[26.5rem]/card-header:justify-self-start">
-            <Select
-              items={exercises.map((e) => ({ value: e.id, label: e.name }))}
-              value={selectedId}
-              onValueChange={(id) => id && setSelectedId(id)}
-            >
-              <SelectTrigger aria-label="Exercise" className="max-w-44 border-border-strong bg-bg-control">
-                <SelectValue />
-              </SelectTrigger>
-              {/* About five rows tall, so it fits below the trigger instead of
-                  flipping up, and wide enough to read a long name. */}
-              <SelectContent
-                align="end"
-                alignItemWithTrigger={false}
-                className="max-h-[min(10rem,var(--available-height))] w-auto max-w-72 min-w-(--anchor-width)"
-              >
-                {exercises.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <CardAction>
+            <FieldSelect
+              aria-label="Exercise"
+              options={exercises.map((e) => ({ value: e.id, label: e.name }))}
+              value={selectedId ?? ""}
+              onValueChange={setSelectedId}
+              align="end"
+              className="max-w-44 border-border-strong bg-bg-control"
+            />
           </CardAction>
         )}
       </CardHeader>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { createWorkout } from "@/app/exercises/actions"
 import { inputClass, labelClass, selectClass } from "@/app/components/shared/fieldStyles"
+import FieldSelect from "@/app/components/shared/FieldSelect"
 import type { ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import { cn } from "@/lib/utils"
 
@@ -85,22 +86,15 @@ export function WorkoutBuilder({
           <span className={labelClass}>Add exercises</span>
           <div className="grid grid-cols-[1fr_4.5rem] gap-2">
             {/* Ids, not names — these rows are FKs into exercises. */}
-            <select
-              value={pickedId}
-              onChange={(e) => setPickedId(e.target.value)}
+            <FieldSelect
               aria-label="Exercise to add"
+              options={addable.map((ex) => ({ value: ex.id, label: ex.name }))}
+              value={pickedId}
+              onValueChange={setPickedId}
+              placeholder={addable.length === 0 ? "All exercises added" : "Pick an exercise"}
               disabled={addable.length === 0}
-              className={cn(selectClass, "disabled:opacity-50")}
-            >
-              <option value="">
-                {addable.length === 0 ? "All exercises added" : "Pick an exercise"}
-              </option>
-              {addable.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
+              className={selectClass}
+            />
             <Button className="h-10 text-paragraph" disabled={!pickedId} onClick={add}>
               Add
             </Button>
