@@ -45,7 +45,7 @@ export function WorkoutPickerList({ workouts, onSelect }: WorkoutPickerListProps
                 <div className="flex min-w-0 items-baseline gap-2">
                   <span className="truncate text-card-title font-semibold">{w.title}</span>
                   {(isActive || w.isUpNext) && (
-                    <span className="flex-none text-dash-caption font-medium uppercase tracking-wider text-primary-text">
+                    <span className="flex-none label text-primary-text">
                       {isActive ? "Active" : "Up next"}
                     </span>
                   )}

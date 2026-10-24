@@ -99,11 +99,11 @@ function ProgressionTooltip({ active, payload }: TooltipRenderProps) {
       className="rounded-lg border px-3 py-2 shadow-lg"
       style={{ backgroundColor: TOOLTIP_BG, borderColor: BORDER }}
     >
-      <div className="font-sans text-[11px]" style={{ color: MUTED }}>
+      <div className="font-sans text-micro" style={{ color: MUTED }}>
         {point.week}
       </div>
       <div
-        className="font-mono text-[13px] font-medium tabular-nums"
+        className="font-mono text-caption font-medium tabular-nums"
         style={{ color: TEXT }}
       >
         {point.load} lbs
@@ -147,7 +147,7 @@ export default function ExerciseProgressionChart({
       />
 
       <CardHeader className="relative">
-        <CardDescription className="text-caption uppercase tracking-wider text-text-tertiary">
+        <CardDescription className="label text-text-tertiary">
           Progression · Top set
         </CardDescription>
         <CardTitle className="flex items-baseline gap-1.5 text-h2 font-normal text-muted-foreground">

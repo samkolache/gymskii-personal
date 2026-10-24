@@ -22,8 +22,8 @@ export async function QuickStats() {
                 <Icon className="size-6 text-primary" />
               </div>
               <div className="flex flex-col">
-                <span className="font-mono text-dash-kpi font-semibold text-foreground">{value}</span>
-                <span className="text-dash-caption text-muted-foreground">{label}</span>
+                <span className="font-mono text-h1 font-semibold text-foreground">{value}</span>
+                <span className="text-small text-muted-foreground">{label}</span>
               </div>
             </div>
           ))}

@@ -32,8 +32,6 @@ const TOOL_LABELS: Record<string, string> = {
 }
 const LOOKUP_LABEL = "Checking your training log…"
 
-const EYEBROW = "font-mono text-dash-eyebrow font-medium uppercase"
-
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
 
 function greeting() {
@@ -272,7 +270,7 @@ export function CoachChat({ title, actions, className }: CoachChatProps) {
         <CoachMark />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {title}
-          <p className="flex items-center gap-1.5 text-dash-caption text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-small text-muted-foreground">
             <span
               className={cn(
                 "size-1.5 shrink-0 rounded-full",
@@ -332,7 +330,7 @@ export function CoachChat({ title, actions, className }: CoachChatProps) {
           <p className="text-caption text-muted-foreground">Loading…</p>
         ) : view === "history" ? (
           <div className="flex flex-col gap-3">
-            <p className={cn(EYEBROW, "text-text-tertiary")}>Previous chats</p>
+            <p className="eyebrow text-text-tertiary">Previous chats</p>
             {conversations.length === 0 ? (
               <p className="text-caption text-muted-foreground">
                 No chats yet. Once you ask something, it shows up here.
@@ -350,7 +348,7 @@ export function CoachChat({ title, actions, className }: CoachChatProps) {
                       className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <span className="truncate text-caption font-medium">{c.title}</span>
-                      <span className="text-dash-caption text-text-tertiary">
+                      <span className="text-small text-text-tertiary">
                         {dateFormat.format(new Date(c.updatedAt))}
                         {c.id === conversationId && " · Current"}
                       </span>
@@ -387,11 +385,11 @@ export function CoachChat({ title, actions, className }: CoachChatProps) {
           // mt-auto rather than justify-end, so it still scrolls when short.
           <div className="mt-auto flex flex-col gap-5">
             <div className="flex flex-col gap-2">
-              <p className={cn(EYEBROW, "text-ai-purple")}>
+              <p className="eyebrow text-ai-purple">
                 {greeting()}
                 {context?.firstName && `, ${context.firstName}`}
               </p>
-              <h3 className="text-dash-h2 text-balance">
+              <h3 className="text-h1 text-balance">
                 What do you want to know about your training?
               </h3>
               <p className="text-caption text-muted-foreground">
@@ -406,7 +404,7 @@ export function CoachChat({ title, actions, className }: CoachChatProps) {
                     onClick={() => send(starter.prompt)}
                     className="flex flex-1 flex-col gap-1.5 rounded-xl border border-border bg-bg-1 px-4 py-3.5 text-left shadow-elev-1 transition-colors outline-none hover:border-ai-purple hover:bg-bg-2 focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    <span className={cn(EYEBROW, "text-text-tertiary")}>{starter.label}</span>
+                    <span className="eyebrow text-text-tertiary">{starter.label}</span>
                     <span className="text-caption font-medium">{starter.prompt}</span>
                   </button>
                 </li>
@@ -508,7 +506,7 @@ export function CoachChat({ title, actions, className }: CoachChatProps) {
               <ArrowUp aria-hidden="true" />
             </Button>
           </form>
-          <div className="flex items-center justify-between gap-3 text-dash-caption text-text-tertiary">
+          <div className="flex items-center justify-between gap-3 text-small text-text-tertiary">
             <p>Coach can make mistakes. Check numbers in your log.</p>
             <p className="hidden shrink-0 font-mono sm:block" aria-hidden="true">
               ↵ send · ⇧↵ newline

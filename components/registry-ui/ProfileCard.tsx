@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils"
 import type { ProfileCardProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 function Facts({ items }: { items: { label: string; value: string }[] }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
       {items.map((item) => (
         <div key={item.label} className="flex flex-col gap-0.5">
-          <dt className="text-dash-caption text-text-tertiary">{item.label}</dt>
+          <dt className="text-small text-text-tertiary">{item.label}</dt>
           <dd className="font-mono text-caption font-semibold tabular-nums">{item.value}</dd>
         </div>
       ))}
@@ -20,7 +20,7 @@ export function ProfileCard({ name, stats, goals, targets }: ProfileCardProps) {
   return (
     <section className={cn(CARD, "flex flex-col overflow-hidden")}>
       <header className="flex flex-col gap-1 border-b border-divider p-4">
-        <p className={cn(EYEBROW, "text-text-tertiary")}>Profile</p>
+        <p className="eyebrow text-text-tertiary">Profile</p>
         <h4 className="truncate">{name}</h4>
       </header>
 
@@ -32,7 +32,7 @@ export function ProfileCard({ name, stats, goals, targets }: ProfileCardProps) {
 
       {goals.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-divider p-4">
-          <p className={cn(EYEBROW, "text-text-tertiary")}>Goals</p>
+          <p className="eyebrow text-text-tertiary">Goals</p>
           <ul className="flex flex-col gap-1.5 text-caption">
             {goals.map((goal) => (
               <li key={goal} className="flex gap-2">
@@ -46,7 +46,7 @@ export function ProfileCard({ name, stats, goals, targets }: ProfileCardProps) {
 
       {targets.length > 0 && (
         <div className="flex flex-col gap-3 border-t border-divider p-4">
-          <p className={cn(EYEBROW, "text-text-tertiary")}>Daily targets</p>
+          <p className="eyebrow text-text-tertiary">Daily targets</p>
           <Facts items={targets} />
         </div>
       )}

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Minus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { CompareRow, SessionCompareProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 function Direction({ direction }: { direction: CompareRow["direction"] }) {
   if (direction === "up") return <ArrowUp aria-label="Up" className="size-4 text-success" />
@@ -15,7 +15,7 @@ export function SessionCompare({ title, currentDay, previousDay, rows }: Session
   return (
     <section className={cn(CARD, "flex flex-col overflow-hidden")}>
       <header className="flex flex-col gap-1 border-b border-divider p-4">
-        <p className={cn(EYEBROW, "text-text-tertiary")}>Top set · {previousDay} → {currentDay}</p>
+        <p className="eyebrow text-text-tertiary">Top set · {previousDay} → {currentDay}</p>
         <h4 className="truncate">{title}</h4>
       </header>
 

@@ -64,7 +64,7 @@ export function WorkoutExerciseRow({ exercise }: { exercise: WorkoutExercise }) 
       >
         <div className="overflow-hidden">
           <div className="px-3.5 pb-3">
-            <div className="grid grid-cols-[2rem_1fr_1fr] gap-2 border-t border-divider py-2 text-caption uppercase tracking-wider text-muted-foreground">
+            <div className="grid grid-cols-[2rem_1fr_1fr] gap-2 border-t border-divider py-2 label text-muted-foreground">
               <span>Set</span>
               <span>Weight</span>
               <span className="text-right">Reps</span>

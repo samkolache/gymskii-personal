@@ -12,7 +12,7 @@ export default async function StartWorkoutPage() {
       <header className="flex flex-none items-center gap-3 border-b border-border px-4 pt-5 pb-3.5">
         <BackButton fallbackHref="/" label="Back to home" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-caption uppercase tracking-wider text-text-tertiary">
+          <span className="label text-text-tertiary">
             Your saved splits
           </span>
           <h1 className="truncate">Start a workout</h1>

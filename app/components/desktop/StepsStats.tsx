@@ -10,15 +10,15 @@ export async function StepsStats() {
       <Card className="border border-border-subtle bg-bg-1 sheen-glass shadow-elev-1 inset-shadow-[0_1px_0_var(--border-highlight)] ring-0 [--card-spacing:--spacing(4)]">
         <CardHeader>
           <CardTitle className="flex flex-col gap-1">
-            <span className="font-mono text-dash-eyebrow font-medium uppercase text-text-tertiary">
+            <span className="eyebrow text-text-tertiary">
               Steps · Today
             </span>
-            <span className="font-mono text-dash-metric font-semibold text-foreground">
+            <span className="font-mono text-metric font-semibold text-foreground">
               {week ? week.today.toLocaleString("en-US") : "—"}
             </span>
           </CardTitle>
           {week && (
-            <CardDescription className="text-dash-body">
+            <CardDescription className="text-caption">
               You&apos;re walking more than you usually do by this point.
             </CardDescription>
           )}
@@ -31,7 +31,7 @@ export async function StepsStats() {
           </CardContent>
         ) : (
           <CardContent>
-            <CardDescription className="text-dash-body">No step data</CardDescription>
+            <CardDescription className="text-caption">No step data</CardDescription>
           </CardContent>
         )}
       </Card>

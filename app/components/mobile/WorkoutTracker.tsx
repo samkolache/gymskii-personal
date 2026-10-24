@@ -53,7 +53,7 @@ function scoreEntry(ex: TrackableExercise, entry: Entry | undefined, bodyweightL
 const cleanWeight = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1")
 const cleanReps = (v: string) => v.replace(/\D/g, "")
 
-const labelClass = "text-caption uppercase tracking-wider text-text-tertiary"
+const labelClass = "label text-text-tertiary"
 // Exercise, weight, reps, done — shared by the column header and the rows.
 const rowClass = "grid grid-cols-[minmax(0,1fr)_4.5rem_3.75rem_2.75rem] items-center gap-2 px-4"
 

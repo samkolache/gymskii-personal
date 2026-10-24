@@ -27,8 +27,8 @@ export async function SleepStats() {
       <Card className="h-full border border-border-subtle bg-bg-1 sheen-glass shadow-elev-1 inset-shadow-[0_1px_0_var(--border-highlight)] ring-0 [--card-spacing:--spacing(4)]">
         {sleep ? <SleepBody sleep={sleep} /> : (
           <CardContent className="flex flex-col gap-4">
-            <span className="font-mono text-dash-eyebrow font-medium uppercase text-text-tertiary">Sleep</span>
-            <CardDescription className="text-dash-body">No sleep data</CardDescription>
+            <span className="eyebrow text-text-tertiary">Sleep</span>
+            <CardDescription className="text-caption">No sleep data</CardDescription>
           </CardContent>
         )}
       </Card>
@@ -54,20 +54,20 @@ function SleepBody({ sleep }: { sleep: NonNullable<Awaited<ReturnType<typeof get
 
   return (
     <CardContent className="flex flex-col gap-4">
-      <span className="font-mono text-dash-eyebrow font-medium uppercase text-text-tertiary">
+      <span className="eyebrow text-text-tertiary">
         Sleep · {sleep.wokeToday ? "Last night" : "Last recorded"}
       </span>
 
-      <p className="flex items-baseline gap-1 text-dash-h3 text-muted-foreground">
-        <span className="font-mono text-dash-metric font-semibold text-foreground">
+      <p className="flex items-baseline gap-1 text-h2 text-muted-foreground">
+        <span className="font-mono text-metric font-semibold text-foreground">
           {Math.floor(sleep.minutesAsleep / 60)}
         </span>
         h
-        <span className="ml-1 font-mono text-dash-metric font-semibold text-foreground">
+        <span className="ml-1 font-mono text-metric font-semibold text-foreground">
           {sleep.minutesAsleep % 60}
         </span>
         m
-        <span className="ml-2 text-dash-body">of {SLEEP_GOAL_MINUTES / 60}h goal</span>
+        <span className="ml-2 text-caption">of {SLEEP_GOAL_MINUTES / 60}h goal</span>
       </p>
 
       <div className="flex flex-col gap-2">
@@ -86,7 +86,7 @@ function SleepBody({ sleep }: { sleep: NonNullable<Awaited<ReturnType<typeof get
             <div className="progress-streak size-full rounded-full" />
           </div>
         </div>
-        <div className="flex justify-between font-mono text-dash-caption text-text-tertiary" aria-hidden>
+        <div className="flex justify-between font-mono text-small text-text-tertiary" aria-hidden>
           {ticks.map((tick) => (
             <span key={tick}>{tickLabel(tick)}</span>
           ))}
@@ -96,8 +96,8 @@ function SleepBody({ sleep }: { sleep: NonNullable<Awaited<ReturnType<typeof get
       <dl className="grid grid-cols-3 divide-x divide-divider rounded-lg bg-bg-panel">
         {stats.map(({ label, value }) => (
           <div key={label} className="flex flex-col gap-1 p-3">
-            <dt className="text-dash-caption text-muted-foreground">{label}</dt>
-            <dd className="font-mono text-dash-body font-medium text-foreground">{value}</dd>
+            <dt className="text-small text-muted-foreground">{label}</dt>
+            <dd className="font-mono text-caption font-medium text-foreground">{value}</dd>
           </div>
         ))}
       </dl>

@@ -3,7 +3,7 @@
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 import type { NutritionDayProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 // One color per row, the same ones the dashboard's nutrition card uses.
 const COLORS: Record<NutritionDayProps["rows"][number]["label"], string> = {
@@ -18,7 +18,7 @@ export function NutritionDay({ label, isToday, rows }: NutritionDayProps) {
   return (
     <section className={cn(CARD, "flex flex-col gap-4 p-4")}>
       <header className="flex flex-col gap-1">
-        <p className={cn(EYEBROW, "text-text-tertiary")}>
+        <p className="eyebrow text-text-tertiary">
           Nutrition{isToday && " · still in progress"}
         </p>
         <h4>{label}</h4>
@@ -40,7 +40,7 @@ export function NutritionDay({ label, isToday, rows }: NutritionDayProps) {
                   <span aria-hidden className="size-2 rounded-xs bg-(--progress-color)" />
                   {row.label}
                 </span>
-                <span className="text-dash-caption text-muted-foreground">
+                <span className="text-small text-muted-foreground">
                   <span
                     className={cn(
                       "font-mono text-caption font-semibold tabular-nums",

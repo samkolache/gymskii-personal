@@ -29,8 +29,8 @@ function StepsTooltip({ active, payload }: TooltipRenderProps) {
 
   return (
     <div className="rounded-lg border border-border bg-bg-3 px-3 py-2 shadow-elev-3">
-      <div className="text-dash-caption text-muted-foreground">{point.day}</div>
-      <div className="font-mono text-dash-caption font-medium text-foreground tabular-nums">
+      <div className="text-small text-muted-foreground">{point.day}</div>
+      <div className="font-mono text-small font-medium text-foreground tabular-nums">
         {point.steps.toLocaleString("en-US")} steps
       </div>
     </div>

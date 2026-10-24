@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from 
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 import type { HealthMetric, HealthWeekProps } from "@/lib/coach/components"
-import { CARD, EYEBROW } from "./styles"
+import { CARD } from "./styles"
 
 /* Recharts needs literal color strings, so read the tokens rather than re-typing hex. */
 const ACCENT = "var(--primary)"
@@ -36,7 +36,7 @@ function WeekTooltip({ active, payload }: { active?: boolean; payload?: { payloa
 
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-bg-3 px-3 py-2 shadow-elev-3">
-      <span className="text-dash-caption text-muted-foreground">
+      <span className="text-small text-muted-foreground">
         {point.label}
         {point.isToday && " · so far"}
       </span>
@@ -63,13 +63,13 @@ function MetricChart({ metric, goal, days }: { metric: HealthMetric; goal: numbe
     <section className={cn(CARD, "flex flex-col gap-3 p-4")}>
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className={cn(EYEBROW, "text-text-tertiary")}>Last {days.length} days</p>
+          <p className="eyebrow text-text-tertiary">Last {days.length} days</p>
           <h4>{title}</h4>
         </div>
         {average != null && (
           <div className="flex shrink-0 flex-col items-end gap-0.5">
             <p className="font-mono text-h2 font-semibold tabular-nums">{format(average)}</p>
-            <p className="text-dash-caption text-text-tertiary">
+            <p className="text-small text-text-tertiary">
               daily average{goal != null && ` · goal ${format(goal)}`}
             </p>
           </div>
@@ -99,7 +99,7 @@ function MetricChart({ metric, goal, days }: { metric: HealthMetric; goal: numbe
       </ChartContainer>
 
       {missing > 0 && (
-        <p className="text-dash-caption text-text-tertiary">
+        <p className="text-small text-text-tertiary">
           {missing} {missing === 1 ? "day" : "days"} with nothing {metric === "sleep" ? "recorded" : "logged"} —
           shown as gaps, not zeros.
         </p>
@@ -114,14 +114,14 @@ function WeekTable({ days }: { days: Day[] }) {
   return (
     <section className={cn(CARD, "flex flex-col overflow-hidden")}>
       <header className="flex flex-col gap-1 border-b border-divider p-4">
-        <p className={cn(EYEBROW, "text-text-tertiary")}>Last {days.length} days · Fitbit</p>
+        <p className="eyebrow text-text-tertiary">Last {days.length} days · Fitbit</p>
         <h4>Food, sleep and steps</h4>
       </header>
 
       <div className="overflow-x-auto px-4 py-1.5">
         <table className="w-full text-caption">
           <thead>
-            <tr className={cn(EYEBROW, "text-text-tertiary")}>
+            <tr className="eyebrow text-text-tertiary">
               <th className="py-1.5 text-left font-medium">Day</th>
               <th className="py-1.5 text-right font-medium">kcal</th>
               <th className="py-1.5 text-right font-medium">Protein</th>
