@@ -147,16 +147,15 @@ export default function ExerciseProgressionChart({
       />
 
       <CardHeader className="relative">
-        <CardDescription className="label text-text-tertiary">
+        <CardDescription className="eyebrow text-text-tertiary">
           Progression · Top set
         </CardDescription>
-        <CardTitle className="flex items-baseline gap-1.5 text-h2 font-normal text-muted-foreground">
+        <CardTitle className="col-start-1 flex items-baseline gap-1.5 text-h2 font-normal text-muted-foreground">
           <span className="font-mono text-pr font-semibold text-foreground">{latestLoad ?? "—"}</span>
           {latestLoad != null && "lbs"}
         </CardTitle>
         {exercises.length > 0 && (
-          // On the dashboard the select drops under the readout when the card is narrow.
-          <CardAction className="md:@max-[26.5rem]/card-header:col-start-1 md:@max-[26.5rem]/card-header:row-span-1 md:@max-[26.5rem]/card-header:row-start-3 md:@max-[26.5rem]/card-header:mt-2 md:@max-[26.5rem]/card-header:justify-self-start">
+          <CardAction>
             <Select
               items={exercises.map((e) => ({ value: e.id, label: e.name }))}
               value={selectedId}
