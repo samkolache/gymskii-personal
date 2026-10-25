@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { ArrowLeft, ChevronRight, Plus, Search, Star, Trash2, X } from "lucide-react"
+import { ArrowLeft, ChevronRight, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { deleteExercise } from "@/app/exercises/actions"
 import { BestSetReadout } from "@/app/components/shared/BestSetReadout"
 import { ConfirmDelete } from "@/app/components/shared/ConfirmDelete"
 import { MuscleFilter } from "@/app/components/shared/MuscleFilter"
-import { NewExerciseForm } from "@/app/components/shared/NewExerciseForm"
+import { ExerciseForm } from "@/app/components/shared/ExerciseForm"
 import { cardCtaClass } from "@/app/components/shared/RecentWorkout"
 import { WorkoutBuilder } from "@/app/components/shared/WorkoutBuilder"
 import { WorkoutEditor } from "@/app/components/shared/WorkoutEditor"
@@ -43,9 +43,10 @@ const NEW = "new"
 // Tailwind's sm. Only read in handlers, to pick where "back" lands.
 const isPhoneWidth = () => !window.matchMedia("(min-width: 40rem)").matches
 
-// Star, exercise, last trained, best set, delete — shared by the header and
-// the rows.
-const rowClass = "grid grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_7rem_1.75rem] items-center gap-4"
+// Star, exercise, last trained, best set, edit, delete — shared by the header
+// and the rows.
+const rowClass =
+  "grid grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_7rem_1.75rem_1.75rem] items-center gap-4"
 
 // The exercise and workout library. From sm up, a centered panel: a rail of
 // "All exercises" plus each saved workout, and the selected one's exercises
@@ -72,21 +73,26 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
     }
   }
   const { rows, toggleFavorite, favoriteError } = useFavorites(exercises)
-  // The exercise whose delete is waiting to be confirmed, under its row.
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  // The exercise being edited, or whose delete is waiting to be confirmed —
+  // either opens under its row, one row at a time.
+  const [rowAction, setRowAction] = useState<{ id: string; kind: "edit" | "delete" } | null>(null)
+  const closeRow = () => setRowAction(null)
 
-  const confirmDelete = (ex: ExerciseRow) => (
-    <ConfirmDelete
-      className="col-span-full"
-      question={`Delete ${ex.name}? It comes out of any workout it's in.`}
-      blocked={
-        ex.lastPerformedAt ? `${ex.name} has logged sets, so it can't be deleted.` : undefined
-      }
-      action={() => deleteExercise(ex.id)}
-      onCancel={() => setDeletingId(null)}
-      onDeleted={() => setDeletingId(null)}
-    />
-  )
+  const rowPanel = (ex: ExerciseRow) =>
+    rowAction?.id !== ex.id ? null : rowAction.kind === "edit" ? (
+      <ExerciseForm key={ex.id} exercise={ex} onClose={closeRow} className="col-span-full py-2" />
+    ) : (
+      <ConfirmDelete
+        className="col-span-full"
+        question={`Delete ${ex.name}? It comes out of any workout it's in.`}
+        blocked={
+          ex.lastPerformedAt ? `${ex.name} has logged sets, so it can't be deleted.` : undefined
+        }
+        action={() => deleteExercise(ex.id)}
+        onCancel={closeRow}
+        onDeleted={closeRow}
+      />
+    )
 
   // "/" jumps to the search field, unless it's being typed into a field.
   useEffect(() => {
@@ -269,6 +275,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                     <span>Last</span>
                     <span className="text-right">Best set</span>
                     <span />
+                    <span />
                   </div>
 
                   <div className="min-h-0 flex-1 overflow-y-auto px-6">
@@ -312,18 +319,28 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                           <Button
                             variant="ghost"
                             size="icon-sm"
+                            aria-label={`Edit ${ex.name}`}
+                            aria-expanded={rowAction?.id === ex.id && rowAction.kind === "edit"}
+                            className="text-muted-foreground hover:text-foreground"
+                            onClick={() => setRowAction({ id: ex.id, kind: "edit" })}
+                          >
+                            <Pencil aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
                             aria-label={`Delete ${ex.name}`}
                             className="text-muted-foreground hover:text-danger"
-                            onClick={() => setDeletingId(ex.id)}
+                            onClick={() => setRowAction({ id: ex.id, kind: "delete" })}
                           >
                             <Trash2 aria-hidden="true" />
                           </Button>
-                          {deletingId === ex.id && confirmDelete(ex)}
+                          {rowPanel(ex)}
                         </li>
                       ))}
                     </ul>
 
-                    {adding && <NewExerciseForm onClose={() => setAdding(false)} className="py-4" />}
+                    {adding && <ExerciseForm onClose={() => setAdding(false)} className="py-4" />}
                   </div>
 
                   <div className="flex flex-none items-center justify-between gap-4 border-t border-divider px-6 py-4">
@@ -397,7 +414,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                       {cards.map((ex) => (
                         <li
                           key={ex.id}
-                          className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-border-subtle bg-card py-3 pr-1.5 pl-1.5"
+                          className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-1 rounded-xl border border-border-subtle bg-card py-3 pr-1.5 pl-1.5"
                         >
                           <button
                             type="button"
@@ -428,14 +445,23 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                           </div>
                           <button
                             type="button"
+                            aria-label={`Edit ${ex.name}`}
+                            aria-expanded={rowAction?.id === ex.id && rowAction.kind === "edit"}
+                            onClick={() => setRowAction({ id: ex.id, kind: "edit" })}
+                            className="flex size-10 items-center justify-center rounded-full text-text-tertiary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Pencil className="size-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
                             aria-label={`Delete ${ex.name}`}
-                            onClick={() => setDeletingId(ex.id)}
+                            onClick={() => setRowAction({ id: ex.id, kind: "delete" })}
                             className="flex size-10 items-center justify-center rounded-full text-text-tertiary outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <Trash2 className="size-4" aria-hidden="true" />
                           </button>
-                          {deletingId === ex.id && (
-                            <div className="col-span-full px-2">{confirmDelete(ex)}</div>
+                          {rowAction?.id === ex.id && (
+                            <div className="col-span-full px-2">{rowPanel(ex)}</div>
                           )}
                         </li>
                       ))}
@@ -444,7 +470,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
 
                   <div className="max-h-[70%] flex-none overflow-y-auto border-t border-divider bg-bg-1 px-4 pt-3 pb-4">
                     {adding ? (
-                      <NewExerciseForm onClose={() => setAdding(false)} />
+                      <ExerciseForm onClose={() => setAdding(false)} />
                     ) : (
                       <Button className={cardCtaClass} onClick={() => setAdding(true)}>
                         <Plus aria-hidden="true" />

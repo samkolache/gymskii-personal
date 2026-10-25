@@ -40,6 +40,36 @@ const WORKOUT_EXERCISES_MAX = 60
 // validation failure we could have caught up front.
 const UNIQUE_VIOLATION = "23505"
 
+// Checks an exercise's fields against the schema's constraints and maps them
+// to its columns — shared by create and update.
+function exerciseColumns(input: CreateExerciseInput) {
+  const name = typeof input?.name === "string" ? input.name.trim() : ""
+  if (!name) return { ok: false, error: "Give the exercise a name." } as const
+  if (name.length > NAME_MAX) {
+    return { ok: false, error: `Keep the name under ${NAME_MAX} characters.` } as const
+  }
+
+  const muscleGroup = MUSCLE_GROUPS.find((g) => g === input?.muscleGroup)
+  if (!muscleGroup) return { ok: false, error: "Pick a muscle group." } as const
+
+  const equipment = EQUIPMENT_TYPES.find((t) => t === input?.equipment)
+  if (!equipment) return { ok: false, error: "Pick an equipment type." } as const
+
+  return {
+    ok: true,
+    columns: {
+      name,
+      muscle_group: muscleGroup,
+      equipment,
+      counts_bodyweight: input?.countsBodyweight === true,
+      is_favorite: input?.isFavorite === true,
+    },
+  } as const
+}
+
+const duplicateName = (name: string) =>
+  ({ ok: false, error: `You already have an exercise called "${name}".` }) as const
+
 // Server Actions are reachable by direct POST, so everything is re-checked
 // here against the schema's constraints. The service-role client bypasses RLS,
 // so the signed-in check is the only thing standing between a visitor and a
@@ -50,35 +80,17 @@ export async function createExercise(
   const writer = await requireWriter()
   if (!writer.ok) return writer
 
-  const name = typeof input?.name === "string" ? input.name.trim() : ""
-  if (!name) return { ok: false, error: "Give the exercise a name." }
-  if (name.length > NAME_MAX) {
-    return { ok: false, error: `Keep the name under ${NAME_MAX} characters.` }
-  }
-
-  const muscleGroup = MUSCLE_GROUPS.find((g) => g === input?.muscleGroup)
-  if (!muscleGroup) return { ok: false, error: "Pick a muscle group." }
-
-  const equipment = EQUIPMENT_TYPES.find((t) => t === input?.equipment)
-  if (!equipment) return { ok: false, error: "Pick an equipment type." }
+  const checked = exerciseColumns(input)
+  if (!checked.ok) return checked
 
   const { data, error } = await supabaseAdmin
     .from("exercises")
-    .insert({
-      user_id: writer.userId,
-      name,
-      muscle_group: muscleGroup,
-      equipment,
-      counts_bodyweight: input?.countsBodyweight === true,
-      is_favorite: input?.isFavorite === true,
-    })
+    .insert({ user_id: writer.userId, ...checked.columns })
     .select("id")
     .single()
 
   if (error) {
-    if (error.code === UNIQUE_VIOLATION) {
-      return { ok: false, error: `You already have an exercise called "${name}".` }
-    }
+    if (error.code === UNIQUE_VIOLATION) return duplicateName(checked.columns.name)
     return { ok: false, error: error.message }
   }
 
@@ -86,6 +98,42 @@ export async function createExercise(
   revalidatePath("/", "layout")
 
   return { ok: true, exerciseId: data.id }
+}
+
+export type UpdateExerciseResult = { ok: true } | { ok: false; error: string }
+
+// Edits the exercise in place, so logged sessions pick up the new name and
+// details too.
+export async function updateExercise(
+  exerciseId: string,
+  input: CreateExerciseInput,
+): Promise<UpdateExerciseResult> {
+  const writer = await requireWriter()
+  if (!writer.ok) return writer
+
+  if (!UUID.test(String(exerciseId))) return { ok: false, error: "Unknown exercise." }
+
+  const checked = exerciseColumns(input)
+  if (!checked.ok) return checked
+
+  // Scoped by user_id as well as id, so the filter is the ownership check.
+  const { data, error } = await supabaseAdmin
+    .from("exercises")
+    .update(checked.columns)
+    .eq("id", exerciseId)
+    .eq("user_id", writer.userId)
+    .select("id")
+    .maybeSingle()
+
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) return duplicateName(checked.columns.name)
+    return { ok: false, error: error.message }
+  }
+  if (!data) return { ok: false, error: "Unknown exercise." }
+
+  revalidatePath("/", "layout")
+
+  return { ok: true }
 }
 
 export async function createWorkout(

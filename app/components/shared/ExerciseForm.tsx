@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react"
 import { Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { createExercise } from "@/app/exercises/actions"
+import { createExercise, updateExercise } from "@/app/exercises/actions"
 import { inputClass, labelClass, selectClass } from "@/app/components/shared/fieldStyles"
 import FieldSelect from "@/app/components/shared/FieldSelect"
+import type { ExerciseRow } from "@/app/components/mobile/ExerciseListCard"
 import { MUSCLE_GROUPS, type MuscleGroup } from "@/lib/muscle-groups"
 import { EQUIPMENT_TYPES, type EquipmentType } from "@/lib/equipment"
 import { cn } from "@/lib/utils"
@@ -27,22 +28,36 @@ const emptyDraft: Draft = {
   isFavorite: false,
 }
 
-type NewExerciseFormProps = {
+type ExerciseFormProps = {
+  // The exercise to edit; without one the form adds a new exercise.
+  exercise?: ExerciseRow
   // Called after a save and on cancel — either way the form is finished with.
   onClose: () => void
   className?: string
 }
 
-export function NewExerciseForm({ onClose, className }: NewExerciseFormProps) {
-  const [draft, setDraft] = useState(emptyDraft)
+export function ExerciseForm({ exercise, onClose, className }: ExerciseFormProps) {
+  const [draft, setDraft] = useState<Draft>(() =>
+    exercise
+      ? {
+          name: exercise.name,
+          muscleGroup: exercise.muscleGroup,
+          equipment: exercise.equipment,
+          countsBodyweight: exercise.countsBodyweight,
+          isFavorite: exercise.isFavorite,
+        }
+      : emptyDraft,
+  )
   const [saving, startSaving] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
-  // It renders under the list, so bring it into view.
+  // It renders under the list, or under the row being edited, so bring it
+  // into view.
+  const editing = !!exercise
   useEffect(() => {
-    ref.current?.scrollIntoView({ behavior: "smooth", block: "end" })
-  }, [])
+    ref.current?.scrollIntoView({ behavior: "smooth", block: editing ? "nearest" : "end" })
+  }, [editing])
 
   const canSave = !!draft.name.trim() && !saving
 
@@ -51,7 +66,7 @@ export function NewExerciseForm({ onClose, className }: NewExerciseFormProps) {
     setError(null)
     startSaving(async () => {
       try {
-        const result = await createExercise(draft)
+        const result = exercise ? await updateExercise(exercise.id, draft) : await createExercise(draft)
         if (!result.ok) {
           setError(result.error)
           return
@@ -66,7 +81,7 @@ export function NewExerciseForm({ onClose, className }: NewExerciseFormProps) {
   return (
     <div ref={ref} className={cn("flex flex-col gap-2.5", className)}>
       <div className="flex items-center justify-between">
-        <span className={labelClass}>New exercise</span>
+        <span className={labelClass}>{exercise ? "Edit exercise" : "New exercise"}</span>
         <button
           type="button"
           aria-pressed={draft.isFavorite}
@@ -132,7 +147,7 @@ export function NewExerciseForm({ onClose, className }: NewExerciseFormProps) {
           Cancel
         </Button>
         <Button className="h-10 flex-1 text-paragraph" disabled={!canSave} onClick={save}>
-          {saving ? "Saving…" : "Save exercise"}
+          {saving ? "Saving…" : exercise ? "Save changes" : "Save exercise"}
         </Button>
       </div>
     </div>
