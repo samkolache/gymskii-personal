@@ -2,19 +2,23 @@ import { useRef, useState } from "react"
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { fn } from "storybook/test"
 import { CoachChat } from "@/app/components/coach/CoachChat"
-import type { ChatMessage, ChatStatus } from "@/app/components/coach/types"
-import { cardReply, conversation, longReply, userMessage } from "./mocks"
+import type { ChatHistoryState, ChatMessage, ChatStatus } from "@/app/components/coach/types"
+import { cardReply, chatHistory, conversation, longReply, userMessage } from "./mocks"
 
 const meta = {
   title: "Coach/CoachChat",
   component: CoachChat,
   args: {
     messages: conversation,
+    conversationId: "c2",
     status: "idle",
+    history: chatHistory,
     onSend: fn(),
     onStop: fn(),
     onNewChat: fn(),
-    onOpenHistory: fn(),
+    onLoadHistory: fn(),
+    onOpenChat: fn(),
+    onDeleteChat: async () => ({ ok: true }),
     onClose: fn(),
     className: "h-[42rem] max-w-sm overflow-hidden rounded-2xl border border-border",
   },
@@ -70,6 +74,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>("idle")
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [history, setHistory] = useState<ChatHistoryState>(chatHistory)
   const stoppedRef = useRef(false)
 
   async function handleSend(text: string) {
@@ -96,16 +102,38 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
     return true
   }
 
+  function handleNewChat() {
+    setMessages([])
+    setConversationId(null)
+  }
+
+  async function handleDelete(id: string) {
+    await wait(800)
+    setHistory((prev) => ({
+      ...prev,
+      conversations: prev.conversations.filter((chat) => chat.id !== id),
+    }))
+    if (id === conversationId) handleNewChat()
+    return { ok: true as const }
+  }
+
   return (
     <CoachChat
       {...args}
       messages={messages}
+      conversationId={conversationId}
       status={status}
+      history={history}
       onSend={handleSend}
       onStop={() => {
         stoppedRef.current = true
       }}
-      onNewChat={() => setMessages([])}
+      onNewChat={handleNewChat}
+      onOpenChat={(id) => {
+        setConversationId(id)
+        setMessages(conversation)
+      }}
+      onDeleteChat={handleDelete}
     />
   )
 }

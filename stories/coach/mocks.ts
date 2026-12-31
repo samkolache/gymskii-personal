@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@/app/components/coach/types"
+import type { ChatHistoryState, ChatMessage } from "@/app/components/coach/types"
 import { exerciseTrend } from "../registry/mocks"
 
 // A short conversation covering the cases the chat has to handle.
@@ -36,3 +36,17 @@ If your shoulder feels off, swap overhead press for landmine press and keep the 
 }
 
 export const conversation: ChatMessage[] = [userMessage, cardReply, longWordMessage, longReply]
+
+export const chatHistory: ChatHistoryState = {
+  status: "ready",
+  error: null,
+  conversations: [
+    { id: "c1", title: "What should I focus on next session?", updatedAt: "2026-12-30T18:00:00Z" },
+    { id: "c2", title: "How's my incline press going?", updatedAt: "2026-12-28T18:00:00Z" },
+    {
+      id: "c3",
+      title: "I slept badly this week and my shoulder feels tight, should I still train tomorrow",
+      updatedAt: "2026-12-21T18:00:00Z",
+    },
+  ],
+}
