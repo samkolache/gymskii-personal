@@ -42,3 +42,12 @@ next-env.d.ts
 
 # database schema and migrations — kept locally, already applied in Supabase
 /supabase/
+
+# storybook
+storybook-static
+*storybook.log
+
+# local-only design docs and Claude setup
+.claude/
+/design/
+/figma-specs/
