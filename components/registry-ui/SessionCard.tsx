@@ -26,7 +26,7 @@ export function SessionCard({
           <h4 className="truncate">{title}</h4>
         </div>
         {prCount > 0 && (
-          <Badge variant="pr" className="w-auto">
+          <Badge>
             {prCount} {prCount === 1 ? "PR" : "PRs"}
           </Badge>
         )}

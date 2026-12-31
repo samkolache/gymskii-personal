@@ -26,6 +26,9 @@ export const cn = createCn({
         "eyebrow",
         "label",
       ],
+      // Unregistered, cn reads these as shadow colors and keeps them next to
+      // a `shadow-none` override.
+      shadow: [{ shadow: ["glow-primary", "glow-primary-hover"] }],
     },
   },
 })

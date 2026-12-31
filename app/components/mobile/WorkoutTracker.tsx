@@ -75,7 +75,7 @@ export function WorkoutTracker({ plan }: { plan: WorkoutPlan }) {
   if (active && active.key !== key) {
     return (
       <div className={cn(screenClass, "items-center justify-center px-6")}>
-        <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border bg-bg-1 p-5 text-center shadow-elev-1">
+        <div className="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-border bg-bg-1 p-5 text-center shadow-elev-1">
           <div className="flex flex-col gap-1">
             <h1 className="text-card-title">{active.title} is still in progress</h1>
             <p className="text-caption text-muted-foreground">
@@ -352,7 +352,7 @@ function TrackerSession({ plan, workoutKey, resume }: TrackerSessionProps) {
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-medium">{ex.name}</span>
-                    {beat && <Badge variant="success-pr">PR</Badge>}
+                    {beat && <Badge tone="success">PR</Badge>}
                   </div>
                   <span className="truncate text-caption text-text-tertiary">{formatBest(ex)}</span>
                 </div>
@@ -443,7 +443,7 @@ function TrackerSession({ plan, workoutKey, resume }: TrackerSessionProps) {
         <Button
           onClick={complete}
           disabled={sets.length === 0 || saving || saved !== null}
-          className="h-14 w-full rounded-2xl text-paragraph font-semibold hover:bg-primary-hover active:bg-primary-active disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
+          className="h-14 w-full rounded-xl text-paragraph font-semibold hover:bg-primary-hover active:bg-primary-active disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100"
         >
           {saving ? "Saving…" : "Complete workout"}
           <Flag aria-hidden="true" />
@@ -453,7 +453,7 @@ function TrackerSession({ plan, workoutKey, resume }: TrackerSessionProps) {
       <DialogPrimitive.Root open={saved !== null} disablePointerDismissal>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Backdrop className="fixed inset-0 z-[70] bg-background/80 duration-150 data-open:animate-in data-open:fade-in-0" />
-          <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-[70] flex w-[calc(100%-3rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl border border-border bg-bg-1 p-5 text-center shadow-elev-1 outline-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95">
+          <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-[70] flex w-[calc(100%-3rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-border bg-bg-1 p-5 text-center shadow-elev-1 outline-none duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95">
             <DialogPrimitive.Title>Workout saved</DialogPrimitive.Title>
             {saved && (
               <DialogPrimitive.Description className="text-caption text-muted-foreground">

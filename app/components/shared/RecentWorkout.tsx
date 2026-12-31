@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, Play, Plus } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
@@ -63,9 +64,7 @@ export function RecentWorkout({ sessions, exercises, workouts, readOnly }: Recen
           )}
           {session && session.prCount > 0 && (
             <CardAction>
-              <span className="rounded-full border border-primary-border bg-primary-subtle px-2.5 py-0.5 font-mono text-micro font-medium text-primary-text">
-                <span className="font-mono">{session.prCount}</span> {session.prCount === 1 ? "PR" : "PRs"}
-              </span>
+              <Badge>{session.prCount} {session.prCount === 1 ? "PR" : "PRs"}</Badge>
             </CardAction>
           )}
         </CardHeader>

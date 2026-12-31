@@ -37,7 +37,7 @@ export function NutritionDay({ label, isToday, rows }: NutritionDayProps) {
             >
               <span className="order-first flex items-baseline justify-between gap-3 text-caption">
                 <span className="flex items-center gap-2">
-                  <span aria-hidden className="size-2 rounded-xs bg-(--progress-color)" />
+                  <span aria-hidden className="size-2 rounded-sm bg-(--progress-color)" />
                   {row.label}
                 </span>
                 <span className="text-small text-muted-foreground">

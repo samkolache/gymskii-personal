@@ -182,7 +182,7 @@ export function LibraryDialog({ open, onOpenChange, exercises, workouts, startOn
                 className="h-10 border-transparent bg-bg-chrome pr-9 pl-9 text-paragraph"
               />
               {!query && (
-                <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded-md bg-bg-2 px-1.5 font-mono text-caption text-muted-foreground sm:block">
+                <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded-sm bg-bg-2 px-1.5 font-mono text-caption text-muted-foreground sm:block">
                   /
                 </kbd>
               )}

@@ -41,17 +41,13 @@
   --color-primary-subtle: var(--primary-subtle);
   --color-primary-text: var(--primary-text);
 
-  /* Lime — second brand color, same states as primary. */
-  --color-lime: var(--lime);
-  --color-lime-foreground: var(--lime-foreground);
-  --color-lime-hover: var(--lime-hover);
-  --color-lime-active: var(--lime-active);
-  --color-lime-subtle: var(--lime-subtle);
-
   /* Elevation shadows — pair one per bg level. */
   --shadow-elev-1: var(--elev-1);
   --shadow-elev-2: var(--elev-2);
   --shadow-elev-3: var(--elev-3);
+  /* Primary button glow (Figma Glow/Primary, Glow/Primary Hover). */
+  --shadow-glow-primary: 0 0 20px var(--primary-glow);
+  --shadow-glow-primary-hover: 0 0 28px var(--primary-glow-hover);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -121,13 +117,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Only these four (plus rounded-full / rounded-none) exist — the reset drops
+     Tailwind's defaults so rounded-xs, -md, -3xl, -4xl can't creep back in. */
+  --radius-*: initial;
   --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 
   /* DumbbellLoader: horizontal, quarter turn to vertical, quarter turn back to
      horizontal, holding at each. Lucide draws the dumbbell on the diagonal, so
@@ -200,6 +196,8 @@
   --primary-subtle: #1f2c3a; /* badge / selected-row fill */
   --primary-text: var(--primary); /* links & inline accents */
   --primary-border: color-mix(in oklab, var(--primary) 30%, transparent); /* badge outline */
+  --primary-glow: color-mix(in oklab, var(--primary) 40%, transparent); /* primary button glow */
+  --primary-glow-hover: color-mix(in oklab, var(--primary) 55%, transparent);
   --grad-primary: linear-gradient(135deg, var(--primary-hover), var(--primary));
   --grad-primary-hover: linear-gradient(135deg, #b0d2f3, var(--primary-hover));
   /* Glow behind a featured card. */
@@ -213,11 +211,6 @@
   --glow-far: 55%;
   --streak-tip: var(--foreground);
   --streak-tip-amount: 45%;
-  --lime: #d6ee97;
-  --lime-foreground: var(--bg-0);
-  --lime-hover: #e1f4b0;
-  --lime-active: #c3dd7f;
-  --lime-subtle: #2b3120; /* badge / selected-row fill */
   --secondary: var(--bg-1);
   --secondary-foreground: var(--fg-primary);
   --muted: var(--bg-1);
@@ -264,7 +257,7 @@
 
   /* Charts */
   --chart-1: var(--primary);
-  --chart-2: var(--lime);
+  --chart-2: var(--success);
   --chart-3: var(--ai-purple);
   --chart-4: var(--warning);
   --chart-5: var(--danger);
@@ -325,6 +318,7 @@
   --primary-text: #2f74c0; /* blue used as text */
   --primary-border: #2f74c059; /* PR tag border */
   --primary-glow: #6aa6e259;
+  --primary-glow-hover: #6aa6e273;
   --grad-primary: linear-gradient(180deg, #94c4f2, #77ade4);
   --grad-primary-hover: linear-gradient(
     180deg,
@@ -338,7 +332,6 @@
   --streak-tip: white;
   --streak-tip-amount: 25%;
 
-  --lime-foreground: var(--fg-primary);
   --secondary: var(--bg-2);
   --muted: var(--bg-2);
 
@@ -403,12 +396,6 @@
 }
 @utility bg-grad-primary-hover {
   background-image: var(--grad-primary-hover);
-}
-@utility bg-grad-lime {
-  background-image: linear-gradient(135deg, var(--lime-hover), var(--lime));
-}
-@utility bg-grad-lime-hover {
-  background-image: linear-gradient(135deg, #ecf8c8, var(--lime-hover));
 }
 /* The AI Coach icon tile. */
 @utility bg-grad-ai {
