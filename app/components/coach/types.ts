@@ -6,3 +6,5 @@ export type ChatMessage = {
   content: string
   components: CoachComponent[]
 }
+
+export type ChatStatus = "loading" | "idle" | "streaming"
