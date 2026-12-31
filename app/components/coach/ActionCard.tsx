@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useRef } from "react"
-import { Ban, Check, CircleHelp, TriangleAlert } from "lucide-react"
+import { ArrowRight, Ban, Check, CircleHelp, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CARD } from "@/components/registry-ui/styles"
 import { cn } from "@/lib/utils"
@@ -42,14 +42,24 @@ export function ActionCard({ action, message, disabled = false, onDecide }: Acti
     >
       <header className="flex flex-col gap-1 border-b border-divider p-4">
         <p className="eyebrow text-ai-purple">Proposed change</p>
-        <h4 id={titleId}>{title}</h4>
+        <h4 id={titleId} className="wrap-anywhere">{title}</h4>
       </header>
 
       <dl className="px-4 py-1.5 text-caption">
-        {rows.map(({ label, value }) => (
+        {rows.map(({ label, value, before }) => (
           <div key={label} className="flex justify-between gap-4 py-2">
             <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 text-right wrap-anywhere">{value}</dd>
+            <dd className="min-w-0 text-right wrap-anywhere">
+              {before !== undefined && (
+                <>
+                  <span className="sr-only">Changes from </span>
+                  <span className="text-muted-foreground line-through">{before}</span>
+                  <ArrowRight aria-hidden="true" className="mx-1.5 inline size-3.5 text-muted-foreground" />
+                  <span className="sr-only"> to </span>
+                </>
+              )}
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

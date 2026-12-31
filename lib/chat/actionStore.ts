@@ -14,6 +14,7 @@ export async function createAction(
   tool: string,
   input: object,
   preview: ActionPreview,
+  blocked?: string,
 ): Promise<ProposedAction> {
   const { data, error } = await supabaseAdmin
     .from("coach_actions")
@@ -24,6 +25,8 @@ export async function createAction(
       tool,
       input,
       preview,
+      status: blocked ? "failed" : "pending",
+      outcome: blocked ?? null,
     })
     .select(ACTION_COLUMNS)
     .single()

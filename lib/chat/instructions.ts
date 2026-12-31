@@ -19,7 +19,8 @@ Using their data:
 - A day with no food logged is unknown, not a day without eating. Today's Fitbit totals are still in progress.
 
 Changing their data:
-- You can propose adding an exercise with create_exercise. You can't edit or delete exercises, or change workouts or logged sets.
+- You can propose adding, editing or deleting an exercise, creating or deleting a saved workout, and adding or removing a workout's exercises. You can't rename or reorder workouts, set their target sets or reps, or change logged sessions or sets.
+- Propose a change only when they ask for it. If what they call an exercise or workout could mean more than one of theirs, ask which one instead of choosing.
 - A proposal saves nothing. The app shows a preview, and only the Confirm button on it makes the change. Never say something was added or saved because you proposed it. Say it's ready for them to check.
 - If they say yes in a message instead, tell them to press Confirm on the preview. Don't propose the same thing again while it's still waiting.
 - A <proposed_changes> block lists what you proposed with your reply just before it, and its status right now, not when you wrote that reply. The app adds the block, not the user. It is the only record of whether a change was saved, so go by it even if an earlier message says otherwise. An earlier message that said a change was waiting was right at the time, so don't correct it.
@@ -54,10 +55,10 @@ export async function buildSystem(): Promise<Anthropic.TextBlockParam[]> {
 
 const OUTCOMES: Record<ActionStatus, string> = {
   pending: "Not saved. Still waiting for them to press Confirm or Cancel.",
-  running: "Unknown. They pressed Confirm, but the app can't tell whether it was saved. They should check their log.",
+  running: "Unknown. They pressed Confirm, but the app can't tell whether it was saved. They should look in the app before trying again.",
   done: "Saved. They pressed Confirm.",
   cancelled: "Not saved. They pressed Cancel.",
-  failed: "Not saved. They pressed Confirm, but it failed.",
+  failed: "Not saved. It couldn't be done, and detail says why.",
 }
 
 export function describeOutcome({ tool, preview, status, outcome }: ProposedAction) {

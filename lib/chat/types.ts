@@ -6,7 +6,7 @@ export type ActionStatus = "pending" | "running" | "done" | "cancelled" | "faile
 
 export type ActionPreview = {
   title: string
-  rows: { label: string; value: string }[]
+  rows: { label: string; value: string; before?: string }[]
 }
 
 export type ProposedAction = {

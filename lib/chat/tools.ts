@@ -2,7 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk"
 import { z } from "zod"
 import { dataUserId } from "@/lib/auth"
 import { createAction, type ReplyIds } from "@/lib/chat/actionStore"
-import { coachActions, type CoachAction } from "@/lib/chat/actions"
+import { coachActions } from "@/lib/chat/actions"
+import type { CoachAction } from "@/lib/chat/defineAction"
 import type { ProposedAction } from "@/lib/chat/types"
 import type { CoachComponent } from "@/lib/coach/components"
 import { day, formatLoad, healthLine, sessionDetail, sessionLines } from "@/lib/coach/snapshot"
@@ -199,11 +200,14 @@ async function proposeAction(
 ): Promise<ToolOutput> {
   const proposal = await action.propose(input)
   if (typeof proposal === "string") return proposal
+  const { input: storedInput, preview, blocked } = proposal
 
   try {
     return {
-      text: "Proposed, not saved. A preview with Confirm and Cancel buttons is on screen. Nothing has changed, and nothing will unless they press Confirm.",
-      action: await createAction(reply, action.name, proposal.input, proposal.preview),
+      text: blocked
+        ? `This can't be done: ${blocked} A card on screen says so. It has no Confirm button, and nothing has changed.`
+        : "Proposed, not saved. A preview with Confirm and Cancel buttons is on screen. Nothing has changed, and nothing will unless they press Confirm.",
+      action: await createAction(reply, action.name, storedInput, preview, blocked),
     }
   } catch (error) {
     console.error(`Storing the ${action.name} proposal failed:`, error)
