@@ -1,5 +1,6 @@
 const TOOL_STATUS: Record<string, string> = {
   add_workout_exercise: "Preparing a preview…",
+  correct_set: "Preparing a preview…",
   create_exercise: "Preparing a preview…",
   create_workout: "Preparing a preview…",
   delete_exercise: "Preparing a preview…",

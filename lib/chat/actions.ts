@@ -2,6 +2,7 @@ import { claimAction, finishAction, getAction } from "@/lib/chat/actionStore"
 import type { ActionResult, CoachAction } from "@/lib/chat/defineAction"
 import { exerciseActions } from "@/lib/chat/exerciseActions"
 import { sessionActions } from "@/lib/chat/sessionActions"
+import { setActions } from "@/lib/chat/setActions"
 import type { ProposedAction } from "@/lib/chat/types"
 import { workoutActions } from "@/lib/chat/workoutActions"
 
@@ -9,6 +10,7 @@ export const coachActions: CoachAction[] = [
   ...exerciseActions,
   ...workoutActions,
   ...sessionActions,
+  ...setActions,
 ]
 
 export async function cancelAction(id: string): Promise<ProposedAction | null> {

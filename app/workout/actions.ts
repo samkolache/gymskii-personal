@@ -174,3 +174,88 @@ export async function deleteWorkoutSession(sessionId: string): Promise<DeleteWor
 
   return { ok: true }
 }
+
+export type SetNumbers = { weightLb: number; reps: number }
+
+export type BestSet = SetNumbers & { estimated1rm: number }
+
+// What a correction did to the PRs of the set's exercise. "Others" are the
+// exercise's other sets.
+export type PrEffect = {
+  wasPr: boolean
+  isPr: boolean
+  othersAdded: number
+  othersRemoved: number
+  bestBefore: BestSet | null
+  bestAfter: BestSet | null
+}
+
+export type CorrectLoggedSetResult = { ok: true; prs: PrEffect } | WriteFailure
+
+type BestSetRow = { weight_lb: number; reps: number; estimated_1rm: number } | null
+
+const toBestSet = (row: BestSetRow) =>
+  row && { weightLb: row.weight_lb, reps: row.reps, estimated1rm: row.estimated_1rm }
+
+// Changes one logged set's weight and reps. The change runs in a database
+// function (supabase/0011_correct_logged_set.sql) so the exercise's PRs are
+// rebuilt in the same transaction. It only goes through if the set still has
+// the `before` numbers.
+export async function correctLoggedSet(
+  setId: string,
+  before: SetNumbers,
+  after: SetNumbers,
+): Promise<CorrectLoggedSetResult> {
+  const writer = await requireWriter()
+  if (!writer.ok) return writer
+
+  if (!UUID.test(String(setId))) return { ok: false, error: "Unknown set." }
+  if (!Number.isFinite(after?.weightLb) || after.weightLb < 0 || after.weightLb > 9999.99) {
+    return { ok: false, error: "Weight must be between 0 and 9999.99 lb." }
+  }
+  if (!Number.isInteger(after.reps) || after.reps < 1 || after.reps > 200) {
+    return { ok: false, error: "Reps must be between 1 and 200." }
+  }
+
+  // The function scopes the change to p_user_id, so that's the ownership check.
+  const { data, error } = await supabaseAdmin.rpc("correct_logged_set", {
+    p_set_id: setId,
+    p_user_id: writer.userId,
+    p_old_weight_lb: before?.weightLb,
+    p_old_reps: before?.reps,
+    p_new_weight_lb: after.weightLb,
+    p_new_reps: after.reps,
+  })
+
+  if (error) {
+    if (error.code === UNKNOWN_FUNCTION) {
+      return {
+        ok: false,
+        error: "Correcting sets needs migration 0011 run on the database. Nothing was changed.",
+      }
+    }
+    return databaseError(error)
+  }
+  if (data.status === "missing") return { ok: false, error: "That set no longer exists." }
+  if (data.status === "changed") {
+    return {
+      ok: false,
+      error: "That set was changed after this preview was made. Nothing was changed. Ask for a new one.",
+    }
+  }
+
+  // Home, progress and history all read this data.
+  revalidatePath("/", "layout")
+
+  return {
+    ok: true,
+    prs: {
+      wasPr: data.was_pr,
+      isPr: data.is_pr,
+      othersAdded: data.others_added,
+      othersRemoved: data.others_removed,
+      bestBefore: toBestSet(data.best_before),
+      bestAfter: toBestSet(data.best_after),
+    },
+  }
+}
