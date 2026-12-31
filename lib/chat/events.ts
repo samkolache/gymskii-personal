@@ -1,5 +1,8 @@
+import type { CoachComponent } from "@/lib/coach/components"
+
 export type ChatEvent =
   | { type: "conversation"; id: string; title: string }
+  | { type: "component"; component: CoachComponent }
   | { type: "text"; delta: string }
   | { type: "tool"; name: string }
   | { type: "error"; message: string }

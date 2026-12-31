@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk"
+import { pickCards } from "@/lib/chat/cards"
 import type { ChatEvent } from "@/lib/chat/events"
-import { buildSystem } from "@/lib/chat/instructions"
+import { buildSystem, cardsOnScreen } from "@/lib/chat/instructions"
 import { runTool, toolDefinitions } from "@/lib/chat/tools"
 import type { ChatMessage } from "@/lib/chat/types"
 
@@ -25,8 +26,18 @@ function toClaudeMessages(history: ChatMessage[], message: string): Anthropic.Me
   const earlier = firstQuestion === -1 ? [] : history.slice(firstQuestion)
 
   return [
-    ...earlier.map(({ role, content }) => ({ role, content })),
+    ...earlier.flatMap(toClaudeMessage),
     { role: "user", content: message },
+  ]
+}
+
+function toClaudeMessage({ role, content, components }: ChatMessage): Anthropic.MessageParam[] {
+  if (components.length === 0) return [{ role, content }]
+
+  const cards = `<cards_shown>\n${JSON.stringify(components)}\n</cards_shown>`
+  return [
+    { role, content },
+    { role: "user", content: cards },
   ]
 }
 
@@ -36,7 +47,13 @@ export async function* streamReply(
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   try {
-    const system = await buildSystem()
+    const [system, cards] = await Promise.all([
+      buildSystem(),
+      pickCards(message, history, signal),
+    ])
+    for (const component of cards) yield { type: "component", component }
+    if (cards.length > 0) system.push(cardsOnScreen(cards))
+
     const messages = toClaudeMessages(history, message)
     let hasText = false
 

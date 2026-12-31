@@ -1,5 +1,6 @@
 import { dataUserId } from "@/lib/auth"
 import type { ChatMessage, Conversation } from "@/lib/chat/types"
+import type { CoachComponent } from "@/lib/coach/components"
 import { DEMO_CHAT_TITLE } from "@/lib/demo"
 import { supabaseAdmin } from "@/lib/supabase/server"
 
@@ -94,12 +95,13 @@ export async function saveMessage(
   conversationId: string,
   role: ChatMessage["role"],
   content: string,
+  components: CoachComponent[] = [],
 ) {
   const userId = await dataUserId()
 
   const { error } = await supabaseAdmin
     .from("coach_messages")
-    .insert({ user_id: userId, conversation_id: conversationId, role, content })
+    .insert({ user_id: userId, conversation_id: conversationId, role, content, components })
 
   if (error) throw new Error(error.message)
 

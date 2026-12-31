@@ -11,7 +11,8 @@ import {
   listConversations,
   saveMessage,
 } from "@/lib/chat/store"
-import type { ChatMessage, Conversation } from "@/lib/chat/types"
+import { CUT_OFF_REPLY, type ChatMessage, type Conversation } from "@/lib/chat/types"
+import type { CoachComponent } from "@/lib/coach/components"
 import { COACH_DAILY_USER_CAP, takeCoachTurn } from "@/lib/coach/store"
 import { getProfile } from "@/lib/profile"
 
@@ -167,6 +168,7 @@ function streamAndSave(
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       let replyText = ""
+      const components: CoachComponent[] = []
 
       function send(event: ChatEvent) {
         if (!signal.aborted) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"))
@@ -176,11 +178,13 @@ function streamAndSave(
         send({ type: "conversation", id: conversation.id, title: conversation.title })
 
         for await (const event of streamReply(history, message, signal)) {
+          if (signal.aborted) break
           if (event.type === "text") replyText += event.delta
+          if (event.type === "component") components.push(event.component)
           send(event)
         }
       } finally {
-        const saved = await saveReply(conversation.id, replyText.trim())
+        const saved = await saveReply(conversation.id, replyText.trim(), components)
         if (!saved) send({ type: "error", message: "This reply couldn't be saved to your history." })
       }
 
@@ -189,10 +193,10 @@ function streamAndSave(
   })
 }
 
-async function saveReply(conversationId: string, content: string) {
-  if (!content) return true
+async function saveReply(conversationId: string, text: string, components: CoachComponent[]) {
+  if (!text && components.length === 0) return true
   try {
-    await saveMessage(conversationId, "assistant", content)
+    await saveMessage(conversationId, "assistant", text || CUT_OFF_REPLY, components)
     return true
   } catch (error) {
     console.error("Saving the reply failed:", error)

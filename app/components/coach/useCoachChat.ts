@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { readEvents } from "@/lib/chat/events"
+import { CUT_OFF_REPLY } from "@/lib/chat/types"
 import { ChatError, chatRequest, errorMessage, isMissingChat, isSignInError } from "./chatRequest"
 import type { ChatMessage, ChatStatus, DeleteChatResult } from "./types"
 import { toolStatus } from "./toolStatus"
@@ -60,7 +61,11 @@ export function useCoachChat() {
     requestRef.current = request
     const questionId = crypto.randomUUID()
     const replyId = crypto.randomUUID()
-    let hasText = false
+    let hasReply = false
+
+    function updateReply(change: (reply: ChatMessage) => ChatMessage) {
+      setMessages((prev) => prev.map((m) => (m.id === replyId ? change(m) : m)))
+    }
 
     setStatus("sending")
     setError(null)
@@ -95,21 +100,27 @@ export function useCoachChat() {
           continue
         }
 
-        hasText = true
+        hasReply = true
         setActivity(null)
+        if (event.type === "component") {
+          updateReply((reply) => ({
+            ...reply,
+            components: [...reply.components, event.component],
+          }))
+          continue
+        }
+
         setStatus("streaming")
-        setMessages((prev) =>
-          prev.map((m) => (m.id === replyId ? { ...m, content: m.content + event.delta } : m)),
-        )
+        updateReply((reply) => ({ ...reply, content: reply.content + event.delta }))
       }
 
-      if (!hasText) throw new ChatError(NO_REPLY)
+      if (!hasReply) throw new ChatError(NO_REPLY)
       setStatus("idle")
       return true
     } catch (e) {
       const stopped = request.signal.aborted
 
-      if (!hasText) {
+      if (!hasReply) {
         setMessages((prev) =>
           prev.filter((m) => m.id !== replyId && (stopped || m.id !== questionId)),
         )
@@ -121,8 +132,9 @@ export function useCoachChat() {
 
       if (isMissingChat(e)) clearThread()
       showError(e, CONNECTION_LOST)
-      return hasText
+      return hasReply
     } finally {
+      updateReply((reply) => ({ ...reply, content: reply.content || CUT_OFF_REPLY }))
       setActivity(null)
       requestRef.current = null
     }
