@@ -4,10 +4,14 @@ import { ActionCard } from "@/app/components/coach/ActionCard"
 import {
   blockedDeleteAction,
   deleteExerciseAction,
+  deleteSessionAction,
   deleteWorkoutAction,
   doneAction,
   editAction,
   failedAction,
+  loggedSessionAction,
+  logSessionAction,
+  longSessionAction,
   pendingAction,
 } from "./mocks"
 
@@ -64,3 +68,8 @@ export const EditLongName: Story = {
 export const DeleteExercise: Story = { args: { action: deleteExerciseAction } }
 export const DeleteBlocked: Story = { args: { action: blockedDeleteAction } }
 export const DeleteWorkout: Story = { args: { action: deleteWorkoutAction } }
+
+export const LogSession: Story = { args: { action: logSessionAction } }
+export const LogSessionDone: Story = { args: { action: loggedSessionAction } }
+export const LogSessionLong: Story = { args: { action: longSessionAction } }
+export const DeleteSession: Story = { args: { action: deleteSessionAction } }

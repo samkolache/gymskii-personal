@@ -117,6 +117,71 @@ export const deleteWorkoutAction: ProposedAction = {
   outcome: null,
 }
 
+export const logSessionAction: ProposedAction = {
+  id: "a5",
+  tool: "log_session",
+  preview: {
+    title: "Log a workout",
+    rows: [
+      { label: "Date", value: "Thu, Oct 8" },
+      { label: "Duration", value: "45 min" },
+      { label: "Bench Press", value: "3 sets of 135 lb × 8" },
+      { label: "Total sets", value: "3" },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
+export const loggedSessionAction: ProposedAction = {
+  ...logSessionAction,
+  status: "done",
+  outcome: "Your workout is logged with 3 sets. 1 new PR.",
+}
+
+export const longSessionAction: ProposedAction = {
+  ...logSessionAction,
+  preview: {
+    title: "Log a workout",
+    rows: [
+      { label: "Date", value: "Thu, Oct 8" },
+      { label: "Duration", value: "Not given" },
+      {
+        label: "Bench Press",
+        value: "1 set of 135 lb × 10\n1 set of 185 lb × 5\n3 sets of 205 lb × 5",
+      },
+      { label: "Incline Dumbbell Press", value: "4 sets of 55.12 lb × 10 (25\u00a0kg)" },
+      { label: "Pull-ups", value: "2 sets of BW × 10\n2 sets of +25 lb × 6" },
+      {
+        label: "Single Arm Low to High Cable Fly on the Adjustable Machine by the Window",
+        value: "3 sets of 17.5 lb × 15",
+      },
+      { label: "Lateral Raises", value: "4 sets of 20 lb × 15" },
+      { label: "Triceps Pushdown", value: "3 sets of 60 lb × 12\n1 set of 40 lb × 20" },
+      { label: "Total sets", value: "27" },
+      { label: "Notes", value: "Left shoulder felt better than last week. Rested three minutes on bench." },
+    ],
+  },
+}
+
+export const deleteSessionAction: ProposedAction = {
+  id: "a6",
+  tool: "delete_session",
+  preview: {
+    title: "Delete a logged workout",
+    rows: [
+      { label: "Workout", value: "Push Day" },
+      { label: "Started", value: "Oct 8, 2026, 6:15 PM" },
+      { label: "Duration", value: "45 min" },
+      { label: "Exercises", value: "Bench Press, Overhead Press, Lateral Raises" },
+      { label: "Sets", value: "9" },
+      { label: "PRs", value: "Corrected to match the sets that are left" },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
 export const proposalQuestion: ChatMessage = {
   id: "m7",
   role: "user",
