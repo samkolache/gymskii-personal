@@ -1,5 +1,5 @@
 import type { ChatHistoryState, ChatMessage } from "@/app/components/coach/types"
-import { exerciseTrend } from "../registry/mocks"
+import { exerciseTrend, planCard, prTable, statTiles } from "../registry/mocks"
 
 // A short conversation covering the cases the chat has to handle.
 
@@ -15,6 +15,24 @@ export const cardReply: ChatMessage = {
   role: "assistant",
   content: "It's climbing. Your best set went from 45 lb × 8 to 52.5 lb × 8 in eight weeks.",
   components: [{ name: "exercise_trend", props: exerciseTrend }],
+}
+
+export const cardsReply: ChatMessage = {
+  id: "m5",
+  role: "assistant",
+  content: "Your presses are moving and your training is steady. Put your next push into legs.",
+  components: [
+    { name: "stat_tiles", props: statTiles },
+    { name: "exercise_trend", props: exerciseTrend },
+    { name: "pr_table", props: prTable },
+  ],
+}
+
+export const planReply: ChatMessage = {
+  id: "m6",
+  role: "assistant",
+  content: "This keeps your incline work first, while you're fresh.",
+  components: [{ name: "plan_card", props: planCard }],
 }
 
 export const longWordMessage: ChatMessage = {

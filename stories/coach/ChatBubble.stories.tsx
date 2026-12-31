@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { ChatBubble } from "@/app/components/coach/ChatBubble"
+import type { ChatMessage } from "@/app/components/coach/types"
 import { CoachComponentView } from "@/components/registry-ui"
-import { cardReply, longReply, longWordMessage, userMessage } from "./mocks"
+import { cardReply, cardsReply, longReply, longWordMessage, planReply, userMessage } from "./mocks"
+
+function cards(components: ChatMessage["components"]) {
+  return components.map((component) => (
+    <CoachComponentView key={component.name} component={component} />
+  ))
+}
 
 const meta = {
   title: "Coach/ChatBubble",
@@ -25,9 +32,36 @@ export const WithCard: Story = {
   args: {
     role: "assistant",
     content: cardReply.content,
-    children: cardReply.components.map((component) => (
-      <CoachComponentView key={component.name} component={component} />
-    )),
+    children: cards(cardReply.components),
+  },
+}
+export const WithThreeCards: Story = {
+  args: {
+    role: "assistant",
+    content: cardsReply.content,
+    children: cards(cardsReply.components),
+  },
+}
+export const WithPlan: Story = {
+  args: {
+    role: "assistant",
+    content: planReply.content,
+    children: cards(planReply.components),
+  },
+}
+export const CardBeforeText: Story = {
+  args: {
+    role: "assistant",
+    content: "",
+    isStreaming: true,
+    children: cards(cardReply.components),
+  },
+}
+export const UnknownCard: Story = {
+  args: {
+    role: "assistant",
+    content: cardReply.content,
+    children: cards([{ name: "from_the_future", props: {} } as never]),
   },
 }
 
