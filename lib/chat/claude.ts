@@ -1,13 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk"
 import type { ChatEvent } from "@/lib/chat/events"
+import { buildSystem } from "@/lib/chat/instructions"
+import { runTool, toolDefinitions } from "@/lib/chat/tools"
 import type { ChatMessage } from "@/lib/chat/types"
 
 const MODEL = "claude-sonnet-5-5"
 
-const INSTRUCTIONS = `You are the AI coach inside gymskii, a strength-training tracker.
-Be direct and specific, the way a good coach is in person.
-You can't see the user's training data yet. If a question needs it, say so instead of guessing.
-Write plain text with no markdown. Keep answers to a few short paragraphs. Weights are in pounds.`
+const TOOL_ROUND_LIMIT = 6
+const NO_MORE_TOOLS =
+  "You can't use more tools for this reply. Answer now with what you have, and say what you couldn't check."
 
 let client: Anthropic | undefined
 
@@ -35,26 +36,53 @@ export async function* streamReply(
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   try {
-    const stream = getClient().messages.stream(
-      {
-        model: MODEL,
-        max_tokens: 16000,
-        output_config: { effort: "medium" },
-        system: INSTRUCTIONS,
-        messages: toClaudeMessages(history, message),
-      },
-      { signal },
-    )
+    const system = await buildSystem()
+    const messages = toClaudeMessages(history, message)
+    let hasText = false
 
-    for await (const event of stream) {
-      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-        yield { type: "text", delta: event.delta.text }
+    for (let round = 0; round <= TOOL_ROUND_LIMIT; round++) {
+      const stream = getClient().messages.stream(
+        {
+          model: MODEL,
+          max_tokens: 16000,
+          output_config: { effort: "medium" },
+          system,
+          tools: toolDefinitions,
+          tool_choice: { type: round < TOOL_ROUND_LIMIT ? "auto" : "none" },
+          messages,
+        },
+        { signal },
+      )
+      let paragraphBreak = ""
+
+      for await (const event of stream) {
+        if (event.type === "content_block_start") {
+          if (event.content_block.type === "tool_use") {
+            yield { type: "tool", name: event.content_block.name }
+          }
+          if (event.content_block.type === "text" && hasText) paragraphBreak = "\n\n"
+        }
+        if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+          yield { type: "text", delta: paragraphBreak + event.delta.text }
+          paragraphBreak = ""
+          hasText = true
+        }
       }
-    }
 
-    const final = await stream.finalMessage()
-    if (final.stop_reason === "refusal") {
-      yield { type: "error", message: "The coach can't help with that one." }
+      const response = await stream.finalMessage()
+      if (response.stop_reason === "refusal") {
+        yield { type: "error", message: "The coach can't help with that one." }
+      }
+      if (response.stop_reason !== "tool_use") return
+
+      const calls = response.content.filter((block) => block.type === "tool_use")
+      const results: Anthropic.ContentBlockParam[] = await Promise.all(calls.map(runTool))
+      if (round === TOOL_ROUND_LIMIT - 1) results.push({ type: "text", text: NO_MORE_TOOLS })
+
+      messages.push(
+        { role: "assistant", content: response.content },
+        { role: "user", content: results },
+      )
     }
   } catch (error) {
     if (signal.aborted) return

@@ -1,6 +1,7 @@
 export type ChatEvent =
   | { type: "conversation"; id: string; title: string }
   | { type: "text"; delta: string }
+  | { type: "tool"; name: string }
   | { type: "error"; message: string }
 
 export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ChatEvent> {
