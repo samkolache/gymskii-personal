@@ -13,17 +13,25 @@ export type LoggedSet = {
 export type SaveWorkoutInput = {
   workoutId: string | null
   startedAt: string
-  durationSeconds: number
+  // null when it isn't known, which saves the workout without a duration.
+  durationSeconds: number | null
   notes: string
   sets: LoggedSet[]
 }
 
+// isDatabaseError separates "Postgres or the connection failed", where the write
+// may have gone through, from a reason we worked out ourselves.
+type WriteFailure = { ok: false; error: string; isDatabaseError?: boolean }
+
+// prCount is null when the workout was saved but its PRs couldn't be counted.
 export type SaveWorkoutResult =
-  | { ok: true; sessionId: string; prCount: number }
-  | { ok: false; error: string }
+  | { ok: true; sessionId: string; prCount: number | null }
+  | WriteFailure
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+const databaseError = ({ message }: { message: string }) =>
+  ({ ok: false, error: message, isDatabaseError: true }) as const
 
 export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutResult> {
   const writer = await requireWriter()
@@ -51,7 +59,10 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
   const startedAt = new Date(input.startedAt)
   if (Number.isNaN(startedAt.getTime())) return { ok: false, error: "Invalid start time." }
 
-  const durationMinutes = Math.max(1, Math.round((Number(input.durationSeconds) || 0) / 60))
+  const durationMinutes =
+    input.durationSeconds === null
+      ? null
+      : Math.max(1, Math.round((Number(input.durationSeconds) || 0) / 60))
   const notes = typeof input.notes === "string" ? input.notes.trim().slice(0, 2000) : ""
 
   
@@ -62,7 +73,7 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
     .eq("user_id", writer.userId)
     .in("id", exerciseIds)
 
-  if (knownError) return { ok: false, error: knownError.message }
+  if (knownError) return databaseError(knownError)
   if (known.length !== exerciseIds.length) {
     return { ok: false, error: "Unknown exercise." }
   }
@@ -76,7 +87,7 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
       .eq("user_id", writer.userId)
       .maybeSingle()
 
-    if (workoutError) return { ok: false, error: workoutError.message }
+    if (workoutError) return databaseError(workoutError)
     if (!workout) return { ok: false, error: "Unknown workout." }
   }
 
@@ -92,16 +103,18 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
     .select("id")
     .single()
 
-  if (sessionError) return { ok: false, error: sessionError.message }
+  if (sessionError) return databaseError(sessionError)
 
   // One row per set. The lift triggers fill user_id and bodyweight, and record
   // any PRs.
   const { data: lifts, error: liftsError } = await supabaseAdmin
     .from("logged_lifts")
     .insert(
-      sets.map((s) => ({
+      sets.map((s, i) => ({
         exercise_id: s.exerciseId,
         session_id: session.id,
+        // 1, 2, 3 within each exercise.
+        set_number: sets.slice(0, i + 1).filter((o) => o.exerciseId === s.exerciseId).length,
         weight_lb: s.weightLb,
         reps: s.reps,
       })),
@@ -111,10 +124,10 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
   if (liftsError) {
     // No transactions over PostgREST, so undo the session by hand.
     await supabaseAdmin.from("workout_sessions").delete().eq("id", session.id)
-    return { ok: false, error: liftsError.message }
+    return databaseError(liftsError)
   }
 
-  const { count } = await supabaseAdmin
+  const { count, error: countError } = await supabaseAdmin
     .from("prs")
     .select("id", { count: "exact", head: true })
     .in(
@@ -125,10 +138,10 @@ export async function saveWorkout(input: SaveWorkoutInput): Promise<SaveWorkoutR
   // Home, progress and history all read this data.
   revalidatePath("/", "layout")
 
-  return { ok: true, sessionId: session.id, prCount: count ?? 0 }
+  return { ok: true, sessionId: session.id, prCount: countError ? null : count }
 }
 
-export type DeleteWorkoutSessionResult = { ok: true } | { ok: false; error: string }
+export type DeleteWorkoutSessionResult = { ok: true } | WriteFailure
 
 // PostgREST's "no such function" — the database is behind the code.
 const UNKNOWN_FUNCTION = "PGRST202"
@@ -152,7 +165,7 @@ export async function deleteWorkoutSession(sessionId: string): Promise<DeleteWor
     if (error.code === UNKNOWN_FUNCTION) {
       return { ok: false, error: "Deleting workouts needs migration 0008 run on the database." }
     }
-    return { ok: false, error: error.message }
+    return databaseError(error)
   }
   if (!deleted) return { ok: false, error: "That workout no longer exists." }
 
