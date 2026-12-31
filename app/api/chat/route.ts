@@ -1,4 +1,5 @@
 import { asUser, getViewer, requireWriter } from "@/lib/auth"
+import type { ReplyIds } from "@/lib/chat/actionStore"
 import { hasApiKey, streamReply } from "@/lib/chat/claude"
 import type { ChatEvent } from "@/lib/chat/events"
 import {
@@ -7,7 +8,7 @@ import {
   getConversation,
   getDemoConversation,
   getMessages,
-  isConversationId,
+  isUuid,
   listConversations,
   saveMessage,
 } from "@/lib/chat/store"
@@ -76,7 +77,7 @@ export async function DELETE(request: Request) {
   if (!writer.ok) return refuse(403, writer.error)
 
   const conversationId = new URL(request.url).searchParams.get("conversation")
-  if (!conversationId || !isConversationId(conversationId)) return refuse(400, "Which chat?")
+  if (!conversationId || !isUuid(conversationId)) return refuse(400, "Which chat?")
 
   return asUser(writer.userId, async () => {
     try {
@@ -164,10 +165,12 @@ function streamAndSave(
   signal: AbortSignal,
 ) {
   const encoder = new TextEncoder()
+  const replyIds = { conversationId: conversation.id, messageId: crypto.randomUUID() }
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       let replyText = ""
+      let hasProposal = false
       const components: CoachComponent[] = []
 
       function send(event: ChatEvent) {
@@ -177,14 +180,17 @@ function streamAndSave(
       try {
         send({ type: "conversation", id: conversation.id, title: conversation.title })
 
-        for await (const event of streamReply(history, message, signal)) {
+        for await (const event of streamReply(history, message, replyIds, signal)) {
           if (signal.aborted) break
           if (event.type === "text") replyText += event.delta
           if (event.type === "component") components.push(event.component)
+          if (event.type === "proposal") hasProposal = true
           send(event)
         }
       } finally {
-        const saved = await saveReply(conversation.id, replyText.trim(), components)
+        const text = replyText.trim()
+        const hasReply = text !== "" || components.length > 0 || hasProposal
+        const saved = !hasReply || (await saveReply(replyIds, text || CUT_OFF_REPLY, components))
         if (!saved) send({ type: "error", message: "This reply couldn't be saved to your history." })
       }
 
@@ -193,10 +199,9 @@ function streamAndSave(
   })
 }
 
-async function saveReply(conversationId: string, text: string, components: CoachComponent[]) {
-  if (!text && components.length === 0) return true
+async function saveReply(replyIds: ReplyIds, text: string, components: CoachComponent[]) {
   try {
-    await saveMessage(conversationId, "assistant", text || CUT_OFF_REPLY, components)
+    await saveMessage(replyIds.conversationId, "assistant", text, components, replyIds.messageId)
     return true
   } catch (error) {
     console.error("Saving the reply failed:", error)

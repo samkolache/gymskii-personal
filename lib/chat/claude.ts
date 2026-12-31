@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk"
+import type { ReplyIds } from "@/lib/chat/actionStore"
 import { pickCards } from "@/lib/chat/cards"
 import type { ChatEvent } from "@/lib/chat/events"
-import { buildSystem, cardsOnScreen } from "@/lib/chat/instructions"
+import { buildSystem, cardsOnScreen, describeOutcome } from "@/lib/chat/instructions"
 import { runTool, toolDefinitions } from "@/lib/chat/tools"
 import type { ChatMessage } from "@/lib/chat/types"
 
@@ -31,19 +32,25 @@ function toClaudeMessages(history: ChatMessage[], message: string): Anthropic.Me
   ]
 }
 
-function toClaudeMessage({ role, content, components }: ChatMessage): Anthropic.MessageParam[] {
-  if (components.length === 0) return [{ role, content }]
+function toClaudeMessage(message: ChatMessage): Anthropic.MessageParam[] {
+  const { role, content, components, actions } = message
+  const messages: Anthropic.MessageParam[] = [{ role, content }]
 
-  const cards = `<cards_shown>\n${JSON.stringify(components)}\n</cards_shown>`
-  return [
-    { role, content },
-    { role: "user", content: cards },
-  ]
+  if (components.length > 0) {
+    const cards = JSON.stringify(components)
+    messages.push({ role: "user", content: `<cards_shown>\n${cards}\n</cards_shown>` })
+  }
+  if (actions.length > 0) {
+    const changes = JSON.stringify(actions.map(describeOutcome))
+    messages.push({ role: "user", content: `<proposed_changes>\n${changes}\n</proposed_changes>` })
+  }
+  return messages
 }
 
 export async function* streamReply(
   history: ChatMessage[],
   message: string,
+  reply: ReplyIds,
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   try {
@@ -93,9 +100,10 @@ export async function* streamReply(
       if (response.stop_reason !== "tool_use") return
 
       const calls = response.content.filter((block) => block.type === "tool_use")
-      const runs = await Promise.all(calls.map(runTool))
-      for (const { component } of runs) {
+      const runs = await Promise.all(calls.map((call) => runTool(call, reply)))
+      for (const { component, action } of runs) {
         if (component) yield { type: "component", component }
+        if (action) yield { type: "proposal", action }
       }
 
       const results: Anthropic.ContentBlockParam[] = runs.map(({ result }) => result)

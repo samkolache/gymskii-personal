@@ -1,4 +1,4 @@
-import type { ChatHistoryState, ChatMessage } from "@/app/components/coach/types"
+import type { ChatHistoryState, ChatMessage, ProposedAction } from "@/app/components/coach/types"
 import { exerciseTrend, planCard, prTable, statTiles } from "../registry/mocks"
 
 // A short conversation covering the cases the chat has to handle.
@@ -8,6 +8,7 @@ export const userMessage: ChatMessage = {
   role: "user",
   content: "How's my incline press going?",
   components: [],
+  actions: [],
 }
 
 export const cardReply: ChatMessage = {
@@ -15,6 +16,7 @@ export const cardReply: ChatMessage = {
   role: "assistant",
   content: "It's climbing. Your best set went from 45 lb × 8 to 52.5 lb × 8 in eight weeks.",
   components: [{ name: "exercise_trend", props: exerciseTrend }],
+  actions: [],
 }
 
 export const cardsReply: ChatMessage = {
@@ -26,6 +28,7 @@ export const cardsReply: ChatMessage = {
     { name: "exercise_trend", props: exerciseTrend },
     { name: "pr_table", props: prTable },
   ],
+  actions: [],
 }
 
 export const planReply: ChatMessage = {
@@ -33,6 +36,51 @@ export const planReply: ChatMessage = {
   role: "assistant",
   content: "This keeps your incline work first, while you're fresh.",
   components: [{ name: "plan_card", props: planCard }],
+  actions: [],
+}
+
+export const pendingAction: ProposedAction = {
+  id: "a1",
+  tool: "create_exercise",
+  preview: {
+    title: "Add an exercise",
+    rows: [
+      { label: "Name", value: "Cable Fly" },
+      { label: "Muscle group", value: "Chest" },
+      { label: "Equipment", value: "Cable" },
+      { label: "Counts body weight", value: "No" },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
+export const doneAction: ProposedAction = {
+  ...pendingAction,
+  status: "done",
+  outcome: "Cable Fly is in your library.",
+}
+
+export const failedAction: ProposedAction = {
+  ...pendingAction,
+  status: "failed",
+  outcome: 'You already have an exercise called "Cable Fly".',
+}
+
+export const proposalQuestion: ChatMessage = {
+  id: "m7",
+  role: "user",
+  content: "Add an exercise called Cable Fly",
+  components: [],
+  actions: [],
+}
+
+export const proposalReply: ChatMessage = {
+  id: "m8",
+  role: "assistant",
+  content: "Cable Fly is ready for you to check. Press Confirm to add it to your library.",
+  components: [],
+  actions: [pendingAction],
 }
 
 export const longWordMessage: ChatMessage = {
@@ -40,6 +88,7 @@ export const longWordMessage: ChatMessage = {
   role: "user",
   content: `Let's g${"o".repeat(120)}! What should I do next session?`,
   components: [],
+  actions: [],
 }
 
 export const longReply: ChatMessage = {
@@ -51,6 +100,7 @@ Start with incline while you're fresh, then move to overhead press. You've been 
 
 If your shoulder feels off, swap overhead press for landmine press and keep the reps around 10.`,
   components: [],
+  actions: [],
 }
 
 export const conversation: ChatMessage[] = [userMessage, cardReply, longWordMessage, longReply]

@@ -13,8 +13,9 @@ import Link from "next/link"
 import { ArrowDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CoachComponentView } from "@/components/registry-ui"
+import { ActionCard } from "./ActionCard"
 import { ChatBubble } from "./ChatBubble"
-import type { ChatMessage } from "./types"
+import type { ActionDecision, ChatMessage, DecisionProgress } from "./types"
 
 type ChatThreadProps = {
   threadRef: RefObject<HTMLDivElement | null>
@@ -23,6 +24,9 @@ type ChatThreadProps = {
   activity?: string | null
   error?: string | null
   needsSignIn: boolean
+  busy: boolean
+  decision: DecisionProgress | null
+  onDecideAction?: (id: string, decision: ActionDecision) => void
   children: ReactNode
 }
 
@@ -35,6 +39,9 @@ export function ChatThread({
   activity,
   error,
   needsSignIn,
+  busy,
+  decision,
+  onDecideAction,
   children,
 }: ChatThreadProps) {
   const [atBottom, setAtBottom] = useState(true)
@@ -84,7 +91,8 @@ export function ChatThread({
 
     if (followingRef.current) {
       const replyTop = (lastMessageRef.current?.offsetTop ?? 0) - GAP_ABOVE_REPLY
-      const keepCardInView = lastMessage.components.length > 0 && thread.scrollTop <= replyTop
+      const hasCard = lastMessage.components.length > 0 || lastMessage.actions.length > 0
+      const keepCardInView = hasCard && thread.scrollTop <= replyTop
       thread.scrollTop = keepCardInView ? replyTop : thread.scrollHeight
     }
     checkPosition()
@@ -128,6 +136,15 @@ export function ChatThread({
               >
                 {message.components.map((component, i) => (
                   <CoachComponentView key={i} component={component} />
+                ))}
+                {message.actions.map((action) => (
+                  <ActionCard
+                    key={action.id}
+                    action={action}
+                    message={decision?.id === action.id ? decision.message : undefined}
+                    disabled={busy}
+                    onDecide={onDecideAction && ((choice) => onDecideAction(action.id, choice))}
+                  />
                 ))}
               </ChatBubble>
             )

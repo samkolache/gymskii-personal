@@ -1,6 +1,9 @@
 import type Anthropic from "@anthropic-ai/sdk"
 import { z } from "zod"
 import { dataUserId } from "@/lib/auth"
+import { createAction, type ReplyIds } from "@/lib/chat/actionStore"
+import { coachActions, type CoachAction } from "@/lib/chat/actions"
+import type { ProposedAction } from "@/lib/chat/types"
 import type { CoachComponent } from "@/lib/coach/components"
 import { day, formatLoad, healthLine, sessionDetail, sessionLines } from "@/lib/coach/snapshot"
 import { MEMORY_MAX_CHARS, saveMemory } from "@/lib/coach/store"
@@ -10,13 +13,13 @@ import { getRecentSessions, getSession } from "@/lib/workout-history"
 
 const HISTORY_SET_LIMIT = 500
 
-type ToolOutput = string | { text: string; component: CoachComponent }
+type ToolOutput = string | { text: string; component?: CoachComponent; action?: ProposedAction }
 
 type Tool = {
   name: string
   description: string
   schema: z.ZodType
-  run: (input: unknown) => Promise<ToolOutput>
+  run: (input: unknown, reply: ReplyIds) => Promise<ToolOutput>
 }
 
 function defineTool<Schema extends z.ZodType>(tool: {
@@ -148,6 +151,12 @@ const tools: Tool[] = [
     schema: planSchema,
     run: showPlan,
   }),
+  ...coachActions.map((action) => ({
+    name: action.name,
+    description: action.description,
+    schema: action.schema,
+    run: (input: unknown, reply: ReplyIds) => proposeAction(action, input, reply),
+  })),
 ]
 
 export const toolDefinitions: Anthropic.Tool[] = tools.map(({ name, description, schema }) => ({
@@ -156,9 +165,13 @@ export const toolDefinitions: Anthropic.Tool[] = tools.map(({ name, description,
   input_schema: z.toJSONSchema(schema, { io: "input" }) as Anthropic.Tool.InputSchema,
 }))
 
-type ToolRun = { result: Anthropic.ToolResultBlockParam; component?: CoachComponent }
+type ToolRun = {
+  result: Anthropic.ToolResultBlockParam
+  component?: CoachComponent
+  action?: ProposedAction
+}
 
-export async function runTool(call: Anthropic.ToolUseBlock): Promise<ToolRun> {
+export async function runTool(call: Anthropic.ToolUseBlock, reply: ReplyIds): Promise<ToolRun> {
   const result = { type: "tool_result" as const, tool_use_id: call.id }
   const failed = (content: string) => ({ result: { ...result, is_error: true, content } })
 
@@ -166,15 +179,35 @@ export async function runTool(call: Anthropic.ToolUseBlock): Promise<ToolRun> {
     const tool = tools.find(({ name }) => name === call.name)
     if (!tool) return failed(`There is no tool named ${call.name}.`)
 
-    const output = await tool.run(call.input)
+    const output = await tool.run(call.input, reply)
     if (typeof output === "string") return { result: { ...result, content: output } }
-    return { result: { ...result, content: output.text }, component: output.component }
+    const { text, component, action } = output
+    return { result: { ...result, content: text }, component, action }
   } catch (error) {
     if (error instanceof z.ZodError) {
       return failed(`Invalid input: ${z.prettifyError(error)}`)
     }
     console.error(`Coach tool ${call.name} failed:`, error)
     return failed("The tool failed, so there is no result.")
+  }
+}
+
+async function proposeAction(
+  action: CoachAction,
+  input: unknown,
+  reply: ReplyIds,
+): Promise<ToolOutput> {
+  const proposal = await action.propose(input)
+  if (typeof proposal === "string") return proposal
+
+  try {
+    return {
+      text: "Proposed, not saved. A preview with Confirm and Cancel buttons is on screen. Nothing has changed, and nothing will unless they press Confirm.",
+      action: await createAction(reply, action.name, proposal.input, proposal.preview),
+    }
+  } catch (error) {
+    console.error(`Storing the ${action.name} proposal failed:`, error)
+    return "The proposal couldn't be stored, so there is no preview and nothing has changed. Don't try again in this reply. Tell them changes through the coach aren't working right now, and that they can still make this one in the app."
   }
 }
 

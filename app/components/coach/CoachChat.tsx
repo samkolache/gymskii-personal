@@ -7,12 +7,21 @@ import { ArrowLeft, ArrowUp, History, Square, SquarePen, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { describeAction } from "./actionStatus"
 import { getAnnouncement, type ChatAction } from "./announcement"
 import { ChatHistory } from "./ChatHistory"
 import { ChatSuggestion } from "./ChatSuggestion"
 import { ChatThread } from "./ChatThread"
 import { useKeyboardInset } from "./useKeyboardInset"
-import type { ChatHistoryState, ChatMessage, ChatStatus, DeleteChatResult } from "./types"
+import type {
+  ActionDecision,
+  ChatHistoryState,
+  ChatMessage,
+  ChatStatus,
+  DecideActionResult,
+  DecisionProgress,
+  DeleteChatResult,
+} from "./types"
 
 type CoachChatProps = {
   messages: ChatMessage[]
@@ -30,6 +39,7 @@ type CoachChatProps = {
   onLoadHistory: () => void
   onOpenChat: (id: string) => void
   onDeleteChat: (id: string) => Promise<DeleteChatResult>
+  onDecideAction: (id: string, decision: ActionDecision) => Promise<DecideActionResult>
   onClose: () => void
   className?: string
 }
@@ -59,12 +69,14 @@ export function CoachChat({
   onLoadHistory,
   onOpenChat,
   onDeleteChat,
+  onDecideAction,
   onClose,
   className,
 }: CoachChatProps) {
   const [draft, setDraft] = useState("")
   const [view, setView] = useState<"chat" | "history">("chat")
   const [lastAction, setLastAction] = useState<ChatAction | null>(null)
+  const [decision, setDecision] = useState<DecisionProgress | null>(null)
   const [deleting, setDeleting] = useOptimistic(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -74,7 +86,7 @@ export function CoachChat({
 
   const text = draft.trim()
   const replying = status === "sending" || status === "streaming"
-  const busy = replying || status === "loading"
+  const busy = replying || status === "loading" || decision?.saving === true
   const canSend = text !== "" && !busy
   const showingHistory = view === "history"
   const isEmpty = messages.length === 0 && status !== "loading" && !error
@@ -97,6 +109,7 @@ export function CoachChat({
 
   function openChat(id: string) {
     setLastAction("open")
+    setDecision(null)
     onOpenChat(id)
     showView("chat")
   }
@@ -114,6 +127,14 @@ export function CoachChat({
     if (result.ok) setLastAction("delete")
     if (result.ok && id === conversationId) showView("chat")
     return result
+  }
+
+  async function decideAction(id: string, choice: ActionDecision) {
+    setLastAction("decide")
+    setDecision({ id, saving: true, message: choice === "confirm" ? "Saving…" : "Cancelling…" })
+    const result = await onDecideAction(id, choice)
+    const message = result.ok ? describeAction(result.action) : result.error
+    setDecision({ id, saving: false, message })
   }
 
   async function sendText(message: string) {
@@ -213,6 +234,9 @@ export function CoachChat({
             activity={activity}
             error={error}
             needsSignIn={needsSignIn}
+            busy={busy}
+            decision={decision}
+            onDecideAction={readOnly ? undefined : decideAction}
           >
             {status === "loading" && <p className="text-caption text-muted-foreground">Loading…</p>}
 
@@ -287,6 +311,7 @@ export function CoachChat({
           activity,
           history,
           deleting,
+          decision,
         })}
       </p>
     </div>

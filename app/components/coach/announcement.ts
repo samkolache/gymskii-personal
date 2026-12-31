@@ -1,6 +1,6 @@
-import type { ChatHistoryState, ChatMessage, ChatStatus } from "./types"
+import type { ChatHistoryState, ChatMessage, ChatStatus, DecisionProgress } from "./types"
 
-export type ChatAction = "send" | "stop" | "open" | "new" | "history" | "delete"
+export type ChatAction = "send" | "stop" | "open" | "new" | "history" | "delete" | "decide"
 
 type ChatState = {
   lastAction: ChatAction | null
@@ -9,6 +9,7 @@ type ChatState = {
   activity?: string | null
   history: ChatHistoryState
   deleting: boolean
+  decision: DecisionProgress | null
 }
 
 export function getAnnouncement({
@@ -18,9 +19,11 @@ export function getAnnouncement({
   activity,
   history,
   deleting,
+  decision,
 }: ChatState) {
   if (deleting) return "Deleting chat…"
   if (lastAction === "delete") return "Chat deleted."
+  if (lastAction === "decide") return decision?.message ?? ""
   if (lastAction === "history") return describeHistory(history)
 
   if (status === "loading") return "Loading chat…"
@@ -43,13 +46,21 @@ function describeHistory(history: ChatHistoryState) {
 function describeProgress(reply: ChatMessage | undefined, activity?: string | null) {
   if (activity) return activity
   if (reply?.content) return ""
-  return reply?.components.length ? "Card added. Still replying…" : "Thinking…"
+  return countCards(reply) ? "Card added. Still replying…" : "Thinking…"
 }
 
 function describeReply(reply: ChatMessage | undefined) {
   if (reply?.role !== "assistant") return ""
-  const cards = reply.components.length
-  return cards ? `Coach said, with ${count(cards, "card")}: ${reply.content}` : `Coach said: ${reply.content}`
+  const cards = countCards(reply)
+  const waiting = reply.actions.filter((action) => action.status === "pending").length
+  return [
+    cards ? `Coach said, with ${count(cards, "card")}: ${reply.content}` : `Coach said: ${reply.content}`,
+    ...(waiting ? [`${count(waiting, "change")} to confirm.`] : []),
+  ].join(" ")
+}
+
+function countCards(reply: ChatMessage | undefined) {
+  return reply ? reply.components.length + reply.actions.length : 0
 }
 
 function count(total: number, noun: string) {

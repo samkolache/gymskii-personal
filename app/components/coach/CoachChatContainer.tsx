@@ -29,6 +29,7 @@ export function CoachChatContainer({ onClose, className }: CoachChatContainerPro
       onLoadHistory={chat.loadHistory}
       onOpenChat={chat.openChat}
       onDeleteChat={chat.deleteChat}
+      onDecideAction={chat.decideAction}
       onClose={onClose}
     />
   )

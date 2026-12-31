@@ -1,18 +1,28 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { readEvents } from "@/lib/chat/events"
 import { CUT_OFF_REPLY } from "@/lib/chat/types"
 import { ChatError, chatRequest, errorMessage, isMissingChat, isSignInError } from "./chatRequest"
-import type { ChatMessage, ChatStatus, DeleteChatResult } from "./types"
+import type {
+  ActionDecision,
+  ChatMessage,
+  ChatStatus,
+  DecideActionResult,
+  DeleteChatResult,
+} from "./types"
 import { toolStatus } from "./toolStatus"
 import { useChatHistory } from "./useChatHistory"
 
 const NO_REPLY = "The coach didn't respond. Try again."
 const LOAD_FAILED = "Couldn't load your chat. Try again."
 const CONNECTION_LOST = "Couldn't reach the coach. Check your connection and try again."
+const DECISION_LOST = "Couldn't check that this went through. Press the button again. It can't run twice."
+const DECISION_TIMEOUT_MS = 20_000
 
 export function useCoachChat() {
+  const router = useRouter()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>("loading")
   const [activity, setActivity] = useState<string | null>(null)
@@ -72,8 +82,8 @@ export function useCoachChat() {
     setNeedsSignIn(false)
     setMessages((prev) => [
       ...prev,
-      { id: questionId, role: "user", content, components: [] },
-      { id: replyId, role: "assistant", content: "", components: [] },
+      { id: questionId, role: "user", content, components: [], actions: [] },
+      { id: replyId, role: "assistant", content: "", components: [], actions: [] },
     ])
 
     try {
@@ -107,6 +117,10 @@ export function useCoachChat() {
             ...reply,
             components: [...reply.components, event.component],
           }))
+          continue
+        }
+        if (event.type === "proposal") {
+          updateReply((reply) => ({ ...reply, actions: [...reply.actions, event.action] }))
           continue
         }
 
@@ -188,6 +202,32 @@ export function useCoachChat() {
     return result
   }
 
+  async function decideAction(id: string, decision: ActionDecision): Promise<DecideActionResult> {
+    try {
+      const response = await chatRequest(
+        "/api/chat/actions",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, decision }),
+          signal: AbortSignal.timeout(DECISION_TIMEOUT_MS),
+        },
+        DECISION_LOST,
+      )
+      const { action } = await response.json()
+      setMessages((prev) =>
+        prev.map((message) => ({
+          ...message,
+          actions: message.actions.map((a) => (a.id === id ? action : a)),
+        })),
+      )
+      if (action.status === "done") router.refresh()
+      return { ok: true, action }
+    } catch (e) {
+      return { ok: false, error: errorMessage(e, DECISION_LOST) }
+    }
+  }
+
   return {
     messages,
     conversationId,
@@ -204,5 +244,6 @@ export function useCoachChat() {
     loadHistory,
     openChat,
     deleteChat,
+    decideAction,
   }
 }

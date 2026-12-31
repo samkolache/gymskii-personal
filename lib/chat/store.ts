@@ -1,4 +1,5 @@
 import { dataUserId } from "@/lib/auth"
+import { getActionsByMessage } from "@/lib/chat/actionStore"
 import type { ChatMessage, Conversation } from "@/lib/chat/types"
 import type { CoachComponent } from "@/lib/coach/components"
 import { DEMO_CHAT_TITLE } from "@/lib/demo"
@@ -8,7 +9,7 @@ const TITLE_MAX_CHARS = 80
 const CONVERSATION_LIST_LIMIT = 50
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function isConversationId(id: string) {
+export function isUuid(id: string) {
   return UUID.test(id)
 }
 
@@ -30,7 +31,7 @@ export async function listConversations(): Promise<Conversation[]> {
 }
 
 export async function getConversation(id: string): Promise<Conversation | null> {
-  if (!isConversationId(id)) return null
+  if (!isUuid(id)) return null
 
   const { data, error } = await supabaseAdmin
     .from("coach_conversations")
@@ -79,16 +80,21 @@ export async function deleteConversation(id: string) {
 }
 
 export async function getMessages(conversationId: string, limit: number): Promise<ChatMessage[]> {
-  const { data, error } = await supabaseAdmin
-    .from("coach_messages")
-    .select("id, role, content, components")
-    .eq("user_id", await dataUserId())
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: false })
-    .limit(limit)
+  const [{ data, error }, actionsByMessage] = await Promise.all([
+    supabaseAdmin
+      .from("coach_messages")
+      .select("id, role, content, components")
+      .eq("user_id", await dataUserId())
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    getActionsByMessage(conversationId),
+  ])
 
   if (error) throw new Error(error.message)
-  return (data as ChatMessage[]).reverse()
+  return (data as Omit<ChatMessage, "actions">[])
+    .map((message) => ({ ...message, actions: actionsByMessage.get(message.id) ?? [] }))
+    .reverse()
 }
 
 export async function saveMessage(
@@ -96,12 +102,13 @@ export async function saveMessage(
   role: ChatMessage["role"],
   content: string,
   components: CoachComponent[] = [],
+  id: string = crypto.randomUUID(),
 ) {
   const userId = await dataUserId()
 
   const { error } = await supabaseAdmin
     .from("coach_messages")
-    .insert({ user_id: userId, conversation_id: conversationId, role, content, components })
+    .insert({ id, user_id: userId, conversation_id: conversationId, role, content, components })
 
   if (error) throw new Error(error.message)
 

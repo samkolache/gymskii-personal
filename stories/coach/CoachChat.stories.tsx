@@ -1,16 +1,24 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ComponentProps } from "react"
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { fn } from "storybook/test"
 import { CoachChat } from "@/app/components/coach/CoachChat"
-import type { ChatHistoryState, ChatMessage, ChatStatus } from "@/app/components/coach/types"
+import type { ActionDecision, ChatHistoryState, ChatMessage, ChatStatus } from "@/app/components/coach/types"
 import {
   cardsReply,
   chatHistory,
   conversation,
   longConversation,
+  doneAction,
   longReply,
+  proposalQuestion,
+  proposalReply,
   userMessage,
 } from "./mocks"
+
+const decideNothing: ComponentProps<typeof CoachChat>["onDecideAction"] = async () => ({
+  ok: false,
+  error: "This story doesn't save anything.",
+})
 
 const meta = {
   title: "Coach/CoachChat",
@@ -26,6 +34,7 @@ const meta = {
     onLoadHistory: fn(),
     onOpenChat: fn(),
     onDeleteChat: async () => ({ ok: true }),
+    onDecideAction: decideNothing,
     onClose: fn(),
     className: "h-[42rem] max-w-sm overflow-hidden rounded-2xl border border-border",
   },
@@ -65,6 +74,29 @@ export const Streaming: Story = {
 
 export const Stopped: Story = {
   args: { messages: [userMessage, { ...longReply, content: longReply.content.slice(0, 90) }] },
+}
+
+export const Proposal: Story = { args: { messages: [proposalQuestion, proposalReply] } }
+export const ProposalWhileReplying: Story = {
+  args: {
+    messages: [proposalQuestion, { ...proposalReply, content: "Cable Fly is ready" }],
+    status: "streaming",
+  },
+}
+export const ProposalUnreachable: Story = {
+  args: {
+    messages: [proposalQuestion, proposalReply],
+    onDecideAction: async () => ({
+      ok: false,
+      error: "Couldn't check that this went through. Press the button again. It can't run twice.",
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Confirm" }))
+  },
+}
+export const ProposalReadOnlyDemo: Story = {
+  args: { messages: [proposalQuestion, proposalReply], readOnly: true },
 }
 
 export const ScrolledUp: Story = {
@@ -109,7 +141,7 @@ export const ErrorOnLoad: Story = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-type InteractiveChatProps = React.ComponentProps<typeof CoachChat> & { reply: ChatMessage }
+type InteractiveChatProps = ComponentProps<typeof CoachChat> & { reply: ChatMessage }
 
 function InteractiveChat({ reply, ...args }: InteractiveChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -125,8 +157,8 @@ function InteractiveChat({ reply, ...args }: InteractiveChatProps) {
     setStatus("sending")
     setMessages((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), role: "user", content: text, components: [] },
-      { id: replyId, role: "assistant", content: "", components: [] },
+      { id: crypto.randomUUID(), role: "user", content: text, components: [], actions: [] },
+      { id: replyId, role: "assistant", content: "", components: [], actions: [] },
     ])
 
     await wait(800)
@@ -140,7 +172,10 @@ function InteractiveChat({ reply, ...args }: InteractiveChatProps) {
       )
       await wait(600)
     }
-    if (!stoppedRef.current) setStatus("streaming")
+    if (!stoppedRef.current) {
+      setStatus("streaming")
+      setMessages((prev) => prev.map((m) => (m.id === replyId ? { ...m, actions: reply.actions } : m)))
+    }
     for (const word of reply.content.split(" ")) {
       if (stoppedRef.current) break
       setMessages((prev) =>
@@ -151,6 +186,16 @@ function InteractiveChat({ reply, ...args }: InteractiveChatProps) {
     setMessages((prev) => prev.filter((m) => m.id !== replyId || m.content || m.components.length > 0))
     setStatus("idle")
     return true
+  }
+
+  async function handleDecide(id: string, decision: ActionDecision) {
+    await wait(800)
+    const action =
+      decision === "confirm" ? doneAction : { ...doneAction, status: "cancelled" as const, outcome: null }
+    setMessages((prev) =>
+      prev.map((m) => ({ ...m, actions: m.actions.map((a) => (a.id === id ? action : a)) })),
+    )
+    return { ok: true as const, action }
   }
 
   function handleNewChat() {
@@ -186,14 +231,18 @@ function InteractiveChat({ reply, ...args }: InteractiveChatProps) {
         setMessages(conversation)
       }}
       onDeleteChat={handleDelete}
+      onDecideAction={handleDecide}
     />
   )
 }
 
 export const Interactive: Story = {
   args: { firstName: "Alex" },
-  render: (args) => <InteractiveChat {...args} reply={{ ...longReply, components: [] }} />,
+  render: (args) => <InteractiveChat {...args} reply={{ ...longReply, components: [], actions: [] }} />,
 }
 export const InteractiveTallCards: Story = {
   render: (args) => <InteractiveChat {...args} reply={cardsReply} />,
+}
+export const InteractiveProposal: Story = {
+  render: (args) => <InteractiveChat {...args} reply={proposalReply} />,
 }

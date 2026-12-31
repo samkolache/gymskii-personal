@@ -1,8 +1,10 @@
+import type { ProposedAction } from "@/lib/chat/types"
 import type { CoachComponent } from "@/lib/coach/components"
 
 export type ChatEvent =
   | { type: "conversation"; id: string; title: string }
   | { type: "component"; component: CoachComponent }
+  | { type: "proposal"; action: ProposedAction }
   | { type: "text"; delta: string }
   | { type: "tool"; name: string }
   | { type: "error"; message: string }
