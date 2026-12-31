@@ -15,6 +15,7 @@ export default function ChatLabPage() {
         messages={chat.messages}
         conversationId={chat.conversationId}
         status={chat.status}
+        activity={chat.activity}
         error={chat.error}
         firstName={chat.firstName}
         readOnly={chat.readOnly}

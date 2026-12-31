@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { readEvents } from "@/lib/chat/events"
 import { ChatError, chatRequest, errorMessage, isMissingChat, isSignInError } from "./chatRequest"
 import type { ChatMessage, ChatStatus, DeleteChatResult } from "./types"
+import { toolStatus } from "./toolStatus"
 import { useChatHistory } from "./useChatHistory"
 
 const NO_REPLY = "The coach didn't respond. Try again."
@@ -13,6 +14,7 @@ const CONNECTION_LOST = "Couldn't reach the coach. Check your connection and try
 export function useCoachChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>("loading")
+  const [activity, setActivity] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [needsSignIn, setNeedsSignIn] = useState(false)
   const [conversationId, setConversationId] = useState<string | null>(null)
@@ -88,8 +90,13 @@ export function useCoachChat() {
           setConversationId(event.id)
           continue
         }
+        if (event.type === "tool") {
+          setActivity(toolStatus(event.name))
+          continue
+        }
 
         hasText = true
+        setActivity(null)
         setStatus("streaming")
         setMessages((prev) =>
           prev.map((m) => (m.id === replyId ? { ...m, content: m.content + event.delta } : m)),
@@ -116,6 +123,7 @@ export function useCoachChat() {
       showError(e, CONNECTION_LOST)
       return hasText
     } finally {
+      setActivity(null)
       requestRef.current = null
     }
   }
@@ -174,6 +182,7 @@ export function useCoachChat() {
     firstName,
     readOnly,
     status,
+    activity,
     error,
     needsSignIn,
     send,

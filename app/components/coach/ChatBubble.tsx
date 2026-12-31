@@ -5,10 +5,11 @@ type ChatBubbleProps = {
   role: ChatMessage["role"]
   content: string
   isStreaming?: boolean
+  activity?: string | null
   children?: ReactNode
 }
 
-export function ChatBubble({ role, content, isStreaming = false, children }: ChatBubbleProps) {
+export function ChatBubble({ role, content, isStreaming = false, activity, children }: ChatBubbleProps) {
   if (role === "user") {
     return (
       <div className="flex justify-end">
@@ -25,8 +26,8 @@ export function ChatBubble({ role, content, isStreaming = false, children }: Cha
       {content && (
         <p className="text-paragraph whitespace-pre-wrap wrap-anywhere">{content}</p>
       )}
-      {isStreaming && !content && (
-        <p className="text-paragraph text-muted-foreground">Thinking…</p>
+      {isStreaming && (activity || !content) && (
+        <p className="text-paragraph text-muted-foreground">{activity ?? "Thinking…"}</p>
       )}
     </div>
   )

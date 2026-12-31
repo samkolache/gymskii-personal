@@ -1,0 +1,8 @@
+const TOOL_STATUS: Record<string, string> = {
+  get_health_days: "Checking your Fitbit data…",
+  update_notes: "Updating my notes…",
+}
+
+export function toolStatus(toolName: string) {
+  return TOOL_STATUS[toolName] ?? "Checking your training log…"
+}

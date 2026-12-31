@@ -17,6 +17,7 @@ type CoachChatProps = {
   messages: ChatMessage[]
   conversationId: string | null
   status: ChatStatus
+  activity?: string | null
   error?: string | null
   firstName?: string
   needsSignIn?: boolean
@@ -45,6 +46,7 @@ export function CoachChat({
   messages,
   conversationId,
   status,
+  activity,
   error,
   needsSignIn = false,
   readOnly = false,
@@ -76,7 +78,7 @@ export function CoachChat({
   useEffect(() => {
     const thread = threadRef.current
     if (messages.length > 0 && thread) thread.scrollTop = thread.scrollHeight
-  }, [messages, error, view])
+  }, [messages, activity, error, view])
 
   function showView(next: "chat" | "history") {
     flushSync(() => setView(next))
@@ -200,6 +202,7 @@ export function CoachChat({
                 role={message.role}
                 content={message.content}
                 isStreaming={replying && i === messages.length - 1}
+                activity={activity}
               >
                 {message.components.map((component, i) => (
                   <CoachComponentView key={i} component={component} />

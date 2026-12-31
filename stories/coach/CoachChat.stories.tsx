@@ -35,6 +35,20 @@ export const EmptyNoName: Story = { args: { messages: [] } }
 export const Thinking: Story = {
   args: { messages: [userMessage, { ...longReply, content: "" }], status: "sending" },
 }
+export const UsingTool: Story = {
+  args: {
+    messages: [userMessage, { ...longReply, content: "" }],
+    status: "sending",
+    activity: "Checking your training log…",
+  },
+}
+export const UsingToolAfterText: Story = {
+  args: {
+    messages: [userMessage, { ...longReply, content: "Let me look at your last few sessions." }],
+    status: "streaming",
+    activity: "Checking your training log…",
+  },
+}
 export const Streaming: Story = {
   args: {
     messages: [userMessage, { ...longReply, content: longReply.content.slice(0, 90) }],
@@ -74,6 +88,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>("idle")
+  const [activity, setActivity] = useState<string | null>(null)
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [history, setHistory] = useState<ChatHistoryState>(chatHistory)
   const stoppedRef = useRef(false)
@@ -89,6 +104,9 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
     ])
 
     await wait(800)
+    if (!stoppedRef.current) setActivity("Checking your training log…")
+    await wait(800)
+    setActivity(null)
     if (!stoppedRef.current) setStatus("streaming")
     for (const word of cardReply.content.split(" ")) {
       if (stoppedRef.current) break
@@ -123,6 +141,7 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
       messages={messages}
       conversationId={conversationId}
       status={status}
+      activity={activity}
       history={history}
       onSend={handleSend}
       onStop={() => {
