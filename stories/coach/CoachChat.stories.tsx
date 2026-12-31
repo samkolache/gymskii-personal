@@ -3,7 +3,14 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { fn } from "storybook/test"
 import { CoachChat } from "@/app/components/coach/CoachChat"
 import type { ChatHistoryState, ChatMessage, ChatStatus } from "@/app/components/coach/types"
-import { cardReply, chatHistory, conversation, longReply, userMessage } from "./mocks"
+import {
+  cardsReply,
+  chatHistory,
+  conversation,
+  longConversation,
+  longReply,
+  userMessage,
+} from "./mocks"
 
 const meta = {
   title: "Coach/CoachChat",
@@ -60,6 +67,23 @@ export const Stopped: Story = {
   args: { messages: [userMessage, { ...longReply, content: longReply.content.slice(0, 90) }] },
 }
 
+export const ScrolledUp: Story = {
+  args: { messages: longConversation },
+  play: async ({ canvas }) => {
+    canvas.getByRole("log").scrollTop = 0
+    await canvas.findByRole("button", { name: "Latest" })
+  },
+}
+
+export const HistoryFailed: Story = {
+  args: {
+    history: { status: "error", conversations: [], error: "Couldn't load your chats. Try again." },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Chat history" }))
+  },
+}
+
 export const Failed: Story = {
   args: {
     messages: conversation,
@@ -85,7 +109,9 @@ export const ErrorOnLoad: Story = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
+type InteractiveChatProps = React.ComponentProps<typeof CoachChat> & { reply: ChatMessage }
+
+function InteractiveChat({ reply, ...args }: InteractiveChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>("idle")
   const [activity, setActivity] = useState<string | null>(null)
@@ -107,15 +133,22 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
     if (!stoppedRef.current) setActivity("Checking your training log…")
     await wait(800)
     setActivity(null)
+    for (const card of reply.components) {
+      if (stoppedRef.current) break
+      setMessages((prev) =>
+        prev.map((m) => (m.id === replyId ? { ...m, components: [...m.components, card] } : m)),
+      )
+      await wait(600)
+    }
     if (!stoppedRef.current) setStatus("streaming")
-    for (const word of cardReply.content.split(" ")) {
+    for (const word of reply.content.split(" ")) {
       if (stoppedRef.current) break
       setMessages((prev) =>
         prev.map((m) => (m.id === replyId ? { ...m, content: `${m.content}${word} ` } : m)),
       )
       await wait(60)
     }
-    setMessages((prev) => prev.filter((m) => m.id !== replyId || m.content))
+    setMessages((prev) => prev.filter((m) => m.id !== replyId || m.content || m.components.length > 0))
     setStatus("idle")
     return true
   }
@@ -159,5 +192,8 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
 
 export const Interactive: Story = {
   args: { firstName: "Alex" },
-  render: (args) => <InteractiveChat {...args} />,
+  render: (args) => <InteractiveChat {...args} reply={{ ...longReply, components: [] }} />,
+}
+export const InteractiveTallCards: Story = {
+  render: (args) => <InteractiveChat {...args} reply={cardsReply} />,
 }

@@ -55,6 +55,10 @@ If your shoulder feels off, swap overhead press for landmine press and keep the 
 
 export const conversation: ChatMessage[] = [userMessage, cardReply, longWordMessage, longReply]
 
+export const longConversation: ChatMessage[] = [1, 2, 3].flatMap((turn) =>
+  conversation.map((message) => ({ ...message, id: `${message.id}-${turn}` })),
+)
+
 export const chatHistory: ChatHistoryState = {
   status: "ready",
   error: null,
