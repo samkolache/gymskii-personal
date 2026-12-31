@@ -3,12 +3,12 @@ import type { Exercise } from "@/app/components/mobile/ExerciseListCard"
 import { deleteWorkoutSession, saveWorkout } from "@/app/workout/actions"
 import { defineAction, toActionResult } from "@/lib/chat/defineAction"
 import { findByName } from "@/lib/chat/findByName"
+import { toPounds } from "@/lib/chat/weights"
 import { day, formatLoad } from "@/lib/coach/snapshot"
 import { getAllExercises } from "@/lib/exercises"
 import { TIME_ZONE } from "@/lib/health"
 import { formatDuration, formatSessionDay, getSession } from "@/lib/workout-history"
 
-const POUNDS_PER_KG = 2.20462262
 const MINUTE_MS = 60_000
 const SETS_MAX = 100
 
@@ -53,10 +53,6 @@ type SessionExercise = {
   sets: SessionSet[]
 }
 
-function roundWeight(weight: number) {
-  return Math.round(weight * 100) / 100
-}
-
 function readExercise(
   library: Exercise[],
   { exercise_name, weight_unit, sets }: z.output<typeof requestedExercise>,
@@ -74,11 +70,12 @@ function readExercise(
     id,
     name,
     countsBodyweight,
-    sets: sets.map(({ count, weight = 0, reps }) =>
-      weight_unit === "kg"
-        ? { count, weightLb: roundWeight(weight * POUNDS_PER_KG), weightKg: weight, reps }
-        : { count, weightLb: roundWeight(weight), reps },
-    ),
+    sets: sets.map(({ count, weight = 0, reps }) => ({
+      count,
+      weightLb: toPounds(weight, weight_unit),
+      weightKg: weight_unit === "kg" ? weight : undefined,
+      reps,
+    })),
   }
 }
 
