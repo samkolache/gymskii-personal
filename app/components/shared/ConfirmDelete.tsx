@@ -57,7 +57,7 @@ export function ConfirmDelete({
           )}
         </div>
       </div>
-      {error && <p className="text-caption text-danger">{error}</p>}
+      {error && <p role="alert" className="text-caption text-danger">{error}</p>}
     </div>
   )
 }
