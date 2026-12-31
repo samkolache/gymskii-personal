@@ -17,6 +17,7 @@ type CoachChatProps = {
   error?: string | null
   firstName?: string
   needsSignIn?: boolean
+  readOnly?: boolean
   onSend: (text: string) => void | Promise<boolean>
   onStop: () => void
   onNewChat: () => void
@@ -39,6 +40,7 @@ export function CoachChat({
   status,
   error,
   needsSignIn = false,
+  readOnly = false,
   firstName,
   onSend,
   onStop,
@@ -85,12 +87,16 @@ export function CoachChat({
       <header className="flex items-center justify-between border-b border-divider py-3 pr-3 pl-5">
         <h2 className="text-heading-sm">AI Coach</h2>
         <div className="flex gap-1 sm:gap-3">
-          <Button variant="ghost" className={iconButtonClass} aria-label="Chat history" disabled={busy} onClick={onOpenHistory}>
-            <History aria-hidden="true" />
-          </Button>
-          <Button variant="ghost" className={iconButtonClass} aria-label="New chat" disabled={busy} onClick={onNewChat}>
-            <SquarePen aria-hidden="true" />
-          </Button>
+          {!readOnly && (
+            <>
+              <Button variant="ghost" className={iconButtonClass} aria-label="Chat history" disabled={busy} onClick={onOpenHistory}>
+                <History aria-hidden="true" />
+              </Button>
+              <Button variant="ghost" className={iconButtonClass} aria-label="New chat" disabled={busy} onClick={onNewChat}>
+                <SquarePen aria-hidden="true" />
+              </Button>
+            </>
+          )}
           <Button variant="ghost" className={iconButtonClass} aria-label="Close chat" onClick={onClose}>
             <X aria-hidden="true" />
           </Button>
@@ -100,7 +106,7 @@ export function CoachChat({
       <div ref={threadRef} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
         {status === "loading" && <p className="text-caption text-muted-foreground">Loading…</p>}
 
-        {isEmpty && (
+        {isEmpty && !readOnly && (
           <div className="mt-auto flex flex-col gap-4">
             <h3 className="text-h1 text-balance">
               {firstName ? `Hi ${firstName}` : "Hi"}, what are we working on?
@@ -145,34 +151,44 @@ export function CoachChat({
         )}
       </div>
 
-      <div className="flex flex-col gap-2 px-3 pb-3">
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-center gap-2 rounded-2xl border border-border-strong bg-bg-1 p-1.5 pl-4 transition-colors focus-within:border-ring"
-        >
-          <Input
-            ref={inputRef}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Ask your coach"
-            aria-label="Message your coach"
-            autoComplete="off"
-            className="h-10 flex-1 border-0 bg-transparent px-0 text-paragraph md:text-paragraph"
-          />
-          {replying ? (
-            <Button key="stop" type="button" className="size-10 rounded-full" aria-label="Stop" onClick={handleStop}>
-              <Square fill="currentColor" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button key="send" type="submit" className="size-10 rounded-full" aria-label="Send" disabled={!canSend}>
-              <ArrowUp aria-hidden="true" />
-            </Button>
-          )}
-        </form>
-        <p className="text-center text-small text-muted-foreground">
-          Coach can make mistakes. Check numbers in your log.
+      {readOnly ? (
+        <p className="border-t border-divider p-5 text-caption text-muted-foreground">
+          {messages.length > 0 && "This is a real conversation, shown read-only. "}
+          <Link href="/login" className="text-primary underline underline-offset-4">
+            Sign in
+          </Link>{" "}
+          to chat with your own coach.
         </p>
-      </div>
+      ) : (
+        <div className="flex flex-col gap-2 px-3 pb-3">
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 rounded-2xl border border-border-strong bg-bg-1 p-1.5 pl-4 transition-colors focus-within:border-ring"
+          >
+            <Input
+              ref={inputRef}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Ask your coach"
+              aria-label="Message your coach"
+              autoComplete="off"
+              className="h-10 flex-1 border-0 bg-transparent px-0 text-paragraph md:text-paragraph"
+            />
+            {replying ? (
+              <Button key="stop" type="button" className="size-10 rounded-full" aria-label="Stop" onClick={handleStop}>
+                <Square fill="currentColor" aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button key="send" type="submit" className="size-10 rounded-full" aria-label="Send" disabled={!canSend}>
+                <ArrowUp aria-hidden="true" />
+              </Button>
+            )}
+          </form>
+          <p className="text-center text-small text-muted-foreground">
+            Coach can make mistakes. Check numbers in your log.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

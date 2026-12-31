@@ -5,6 +5,7 @@ import { readEvents } from "@/lib/chat/events"
 import type { ChatMessage, ChatStatus } from "./types"
 
 const NO_REPLY = "The coach didn't respond. Try again."
+const LOAD_FAILED = "Couldn't load your chat. Try again."
 const CONNECTION_LOST = "Couldn't reach the coach. Check your connection and try again."
 
 const SIGN_IN_ERRORS: Record<number, string> = {
@@ -16,12 +17,42 @@ class ReplyError extends Error {}
 
 export function useCoachChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [status, setStatus] = useState<ChatStatus>("idle")
+  const [status, setStatus] = useState<ChatStatus>("loading")
   const [error, setError] = useState<string | null>(null)
   const [needsSignIn, setNeedsSignIn] = useState(false)
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [firstName, setFirstName] = useState<string | undefined>()
+  const [readOnly, setReadOnly] = useState(false)
   const requestRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => requestRef.current?.abort(), [])
+
+  useEffect(() => {
+    const request = new AbortController()
+
+    async function load() {
+      try {
+        const response = await fetch("/api/chat", { signal: request.signal })
+        if (response.status === 401) setNeedsSignIn(true)
+        if (!response.ok) {
+          throw new ReplyError(SIGN_IN_ERRORS[response.status] ?? LOAD_FAILED)
+        }
+
+        const data = await response.json()
+        setFirstName(data.firstName ?? undefined)
+        setReadOnly(data.readOnly)
+        setMessages(data.messages)
+        setStatus("idle")
+      } catch (e) {
+        if (request.signal.aborted) return
+        setError(e instanceof ReplyError ? e.message : LOAD_FAILED)
+        setStatus("error")
+      }
+    }
+
+    load()
+    return () => request.abort()
+  }, [])
 
   async function send(text: string): Promise<boolean> {
     const content = text.trim()
@@ -46,7 +77,7 @@ export function useCoachChat() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: content }),
+        body: JSON.stringify({ message: content, conversationId }),
         signal: request.signal,
       })
 
@@ -61,6 +92,10 @@ export function useCoachChat() {
 
       for await (const event of readEvents(response.body)) {
         if (event.type === "error") throw new ReplyError(event.message)
+        if (event.type === "conversation") {
+          setConversationId(event.id)
+          continue
+        }
 
         hasText = true
         setStatus("streaming")
@@ -99,11 +134,23 @@ export function useCoachChat() {
 
   function newChat() {
     if (requestRef.current) return
+    setConversationId(null)
     setMessages([])
     setError(null)
     setNeedsSignIn(false)
     setStatus("idle")
   }
 
-  return { messages, status, error, needsSignIn, send, stop, newChat }
+  return {
+    messages,
+    conversationId,
+    firstName,
+    readOnly,
+    status,
+    error,
+    needsSignIn,
+    send,
+    stop,
+    newChat,
+  }
 }

@@ -6,7 +6,8 @@ import { useCoachChat } from "@/app/components/coach/useCoachChat"
 
 export default function ChatLabPage() {
   const router = useRouter()
-  const { messages, status, error, needsSignIn, send, stop, newChat } = useCoachChat()
+  const { messages, status, error, firstName, readOnly, needsSignIn, send, stop, newChat } =
+    useCoachChat()
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] flex-col md:h-dvh">
@@ -15,6 +16,8 @@ export default function ChatLabPage() {
         messages={messages}
         status={status}
         error={error}
+        firstName={firstName}
+        readOnly={readOnly}
         needsSignIn={needsSignIn}
         onSend={send}
         onStop={stop}

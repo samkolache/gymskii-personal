@@ -1,4 +1,5 @@
 export type ChatEvent =
+  | { type: "conversation"; id: string; title: string }
   | { type: "text"; delta: string }
   | { type: "error"; message: string }
 

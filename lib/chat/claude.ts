@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk"
 import type { ChatEvent } from "@/lib/chat/events"
+import type { ChatMessage } from "@/lib/chat/types"
 
 const MODEL = "claude-sonnet-5-5"
 
@@ -18,7 +19,18 @@ export function hasApiKey() {
   return Boolean(process.env.ANTHROPIC_API_KEY)
 }
 
+function toClaudeMessages(history: ChatMessage[], message: string): Anthropic.MessageParam[] {
+  const firstQuestion = history.findIndex((m) => m.role === "user")
+  const earlier = firstQuestion === -1 ? [] : history.slice(firstQuestion)
+
+  return [
+    ...earlier.map(({ role, content }) => ({ role, content })),
+    { role: "user", content: message },
+  ]
+}
+
 export async function* streamReply(
+  history: ChatMessage[],
   message: string,
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
@@ -29,7 +41,7 @@ export async function* streamReply(
         max_tokens: 16000,
         output_config: { effort: "medium" },
         system: INSTRUCTIONS,
-        messages: [{ role: "user", content: message }],
+        messages: toClaudeMessages(history, message),
       },
       { signal },
     )

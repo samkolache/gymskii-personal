@@ -59,6 +59,8 @@ export const FailedMidReply: Story = {
 export const SignedOut: Story = {
   args: { messages: [], status: "error", error: "You're signed out.", needsSignIn: true },
 }
+export const ReadOnlyDemo: Story = { args: { readOnly: true } }
+export const ReadOnlyDemoEmpty: Story = { args: { messages: [], readOnly: true } }
 export const ErrorOnLoad: Story = {
   args: { messages: [], status: "error", error: "Couldn't load your chat. Try again." },
 }
