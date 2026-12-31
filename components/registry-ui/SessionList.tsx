@@ -26,7 +26,7 @@ export function SessionList({ sessions }: SessionListProps) {
               </span>
             </div>
             {session.prCount > 0 && (
-              <Badge variant="pr" className="w-auto">
+              <Badge>
                 {session.prCount} {session.prCount === 1 ? "PR" : "PRs"}
               </Badge>
             )}

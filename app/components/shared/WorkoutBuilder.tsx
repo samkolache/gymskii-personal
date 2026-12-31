@@ -106,7 +106,7 @@ export function WorkoutBuilder({
             {picked.map((ex, i) => (
               <li
                 key={ex.id}
-                className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-3 py-3"
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-card px-3 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="w-4 flex-none font-mono text-caption text-muted-foreground">

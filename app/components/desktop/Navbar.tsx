@@ -27,16 +27,16 @@ export function Navbar({ exercises, workouts, sessions, profile, readOnly }: Nav
       <div className="flex items-center gap-4">
         <Logo />
         <div className="flex items-center gap-3">
-          <ThemeToggle className="size-10 hover:bg-primary-hover rounded-full" />
+          <ThemeToggle className="size-10 shadow-none hover:bg-primary-hover hover:shadow-none rounded-full" />
           <div className="flex items-center gap-2">
-            {/* <Button className="h-10 gap-2 pl-3 pr-4 hover:bg-primary-hover rounded-4xl">
+            {/* <Button className="h-10 gap-2 pl-3 pr-4 hover:bg-primary-hover rounded-full">
               <LayoutDashboard className="size-4" />
               <span className="text-caption">DASHBOARD</span>
             </Button> */}
             <ProgressButton
               size="icon"
               aria-label="Progress"
-              className="size-9 border-nav-outline bg-bg-chrome hover:bg-bg-2 rounded-full"
+              className="size-9 border-nav-outline bg-bg-chrome shadow-none hover:bg-bg-2 hover:shadow-none rounded-full"
               sessions={sessions}
               exercises={exercises}
               readOnly={readOnly}
@@ -46,13 +46,13 @@ export function Navbar({ exercises, workouts, sessions, profile, readOnly }: Nav
             <LibraryButton
               size="icon"
               aria-label="Exercises and workouts"
-              className="size-9 border-nav-outline bg-bg-chrome hover:bg-bg-2 rounded-full"
+              className="size-9 border-nav-outline bg-bg-chrome shadow-none hover:bg-bg-2 hover:shadow-none rounded-full"
               exercises={exercises}
               workouts={workouts}
             >
               <Dumbbell className="size-3.5 text-nav-icon" />
             </LibraryButton>
-            <CoachChatButton className="size-9 border-nav-outline bg-bg-chrome hover:bg-bg-2 rounded-full">
+            <CoachChatButton className="size-9 border-nav-outline bg-bg-chrome shadow-none hover:bg-bg-2 hover:shadow-none rounded-full">
               <Sparkles className="size-3.5 text-nav-icon" />
             </CoachChatButton>
           </div>
@@ -61,7 +61,7 @@ export function Navbar({ exercises, workouts, sessions, profile, readOnly }: Nav
       <SettingsButton
         size="icon"
         aria-label="Settings"
-        className="size-10 rounded-full border-primary-border bg-primary-subtle text-paragraph font-semibold text-primary-text hover:border-primary hover:bg-primary-subtle"
+        className="size-10 rounded-full border-primary-border bg-primary-subtle text-paragraph font-semibold text-primary-text shadow-none hover:border-primary hover:bg-primary-subtle hover:shadow-none"
         profile={profile}
         readOnly={readOnly}
       >

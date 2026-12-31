@@ -36,7 +36,7 @@ export function WorkoutPickerList({ workouts, onSelect }: WorkoutPickerListProps
               href={`/workout/${w.id}`}
               onClick={onSelect}
               className={cn(
-                "flex items-center gap-3 rounded-2xl border bg-card p-4 transition-colors outline-none hover:bg-bg-2 focus-visible:border-ring",
+                "flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors outline-none hover:bg-bg-2 focus-visible:border-ring",
                 isActive || w.isUpNext ? "border-primary-border" : "border-border",
                 isActive && "bg-primary-subtle",
               )}

@@ -112,7 +112,7 @@ export async function NutritionStats({ profile }: { profile: Profile | null }) {
                 className="flex-col gap-2 **:data-[slot=progress-track]:h-1.5"
               >
                 <span className="order-first flex items-center gap-2 text-caption font-medium text-foreground">
-                  <span aria-hidden className="size-2 rounded-xs bg-(--progress-color)" />
+                  <span aria-hidden className="size-2 rounded-sm bg-(--progress-color)" />
                   {label}
                 </span>
                 <span className="order-last whitespace-nowrap text-small text-muted-foreground">

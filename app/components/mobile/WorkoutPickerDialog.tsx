@@ -46,7 +46,7 @@ export function WorkoutPickerDialog({ open, onOpenChange }: WorkoutPickerDialogP
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop className="fixed inset-0 z-[70] bg-background/75 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         {/* A sheet rising from the bottom, as tall as its list needs. */}
-        <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-[70] mx-auto flex max-h-[calc(100dvh-2rem)] max-w-md flex-col gap-5 overflow-y-auto rounded-t-3xl border border-border bg-bg-1 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-elev-1 outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-8 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8">
+        <DialogPrimitive.Popup className="fixed inset-x-0 bottom-0 z-[70] mx-auto flex max-h-[calc(100dvh-2rem)] max-w-md flex-col gap-5 overflow-y-auto rounded-t-2xl border border-border bg-bg-1 px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-elev-1 outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-8 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8">
           <span aria-hidden="true" className="mx-auto h-1 w-10 flex-none rounded-full bg-border" />
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">

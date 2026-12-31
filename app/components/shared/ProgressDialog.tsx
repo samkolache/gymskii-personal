@@ -78,8 +78,8 @@ export function ProgressDialog({
               </DialogPrimitive.Description>
             </div>
             {session && session.prCount > 0 && (
-              <Badge variant="pr" className="mt-1.5 w-auto">
-                {session.prCount} PR
+              <Badge className="mt-1.5">
+                {session.prCount} {session.prCount === 1 ? "PR" : "PRs"}
               </Badge>
             )}
             <DialogPrimitive.Close
@@ -258,9 +258,7 @@ function SessionRow({ session, onSelect }: SessionRowProps) {
 
       <span className="flex items-center gap-3">
         {prCount > 0 && (
-          <span className="rounded-full border border-primary-border bg-primary-subtle px-2.5 py-0.5 text-caption font-semibold whitespace-nowrap text-primary-text">
-            {prCount} {prCount === 1 ? "PR" : "PRs"}
-          </span>
+          <Badge>{prCount} {prCount === 1 ? "PR" : "PRs"}</Badge>
         )}
         <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
       </span>

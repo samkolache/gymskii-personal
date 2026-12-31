@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Insights } from "@/lib/coach/store"
 
-const triggerClass = "text-foreground/70 data-active:bg-surface-3"
+const triggerClass = "text-foreground/70 hover:not-data-active:bg-surface-3/50 data-active:bg-surface-3"
 
 type AiCoachProps = {
     // From loadInsights(). Either half can be missing: the recap until a

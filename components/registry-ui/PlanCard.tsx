@@ -23,7 +23,7 @@ export function PlanCard({ title, exercises }: PlanCardProps) {
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="flex items-center gap-2">
                 <span className="truncate">{exercise.name}</span>
-                {!exercise.inLibrary && <Badge variant="secondary">New</Badge>}
+                {!exercise.inLibrary && <Badge tone="neutral">New</Badge>}
               </span>
               {exercise.note && (
                 <span className="text-small text-text-tertiary">{exercise.note}</span>

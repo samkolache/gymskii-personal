@@ -28,7 +28,7 @@ export function WorkoutExerciseRow({ exercise }: { exercise: WorkoutExercise }) 
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
             <span className="min-w-0 truncate font-medium">{exercise.name}</span>
-            {exercise.isPr && <Badge variant="pr" className="w-auto">PR</Badge>}
+            {exercise.isPr && <Badge>PR</Badge>}
           </div>
           <span className="text-caption text-muted-foreground">
             {exercise.muscleGroup} · {exercise.sets.length}{" "}
