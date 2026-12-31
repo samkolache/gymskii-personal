@@ -1,16 +1,17 @@
 "use client"
 
-import { useEffect, useOptimistic, useRef, useState, type FormEvent } from "react"
+import { useOptimistic, useRef, useState, type FormEvent, type MouseEvent } from "react"
 import { flushSync } from "react-dom"
 import Link from "next/link"
 import { ArrowLeft, ArrowUp, History, Square, SquarePen, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { CoachComponentView } from "@/components/registry-ui"
 import { cn } from "@/lib/utils"
-import { ChatBubble } from "./ChatBubble"
+import { getAnnouncement, type ChatAction } from "./announcement"
 import { ChatHistory } from "./ChatHistory"
 import { ChatSuggestion } from "./ChatSuggestion"
+import { ChatThread } from "./ChatThread"
+import { useKeyboardInset } from "./useKeyboardInset"
 import type { ChatHistoryState, ChatMessage, ChatStatus, DeleteChatResult } from "./types"
 
 type CoachChatProps = {
@@ -63,10 +64,13 @@ export function CoachChat({
 }: CoachChatProps) {
   const [draft, setDraft] = useState("")
   const [view, setView] = useState<"chat" | "history">("chat")
+  const [lastAction, setLastAction] = useState<ChatAction | null>(null)
   const [deleting, setDeleting] = useOptimistic(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const threadRef = useRef<HTMLDivElement>(null)
+  const chatRef = useRef<HTMLDivElement>(null)
+  const keyboardInset = useKeyboardInset(chatRef)
 
   const text = draft.trim()
   const replying = status === "sending" || status === "streaming"
@@ -75,39 +79,45 @@ export function CoachChat({
   const showingHistory = view === "history"
   const isEmpty = messages.length === 0 && status !== "loading" && !error
 
-  useEffect(() => {
-    const thread = threadRef.current
-    if (messages.length > 0 && thread) thread.scrollTop = thread.scrollHeight
-  }, [messages, activity, error, view])
-
   function showView(next: "chat" | "history") {
     flushSync(() => setView(next))
     headingRef.current?.focus()
   }
 
   function showHistory() {
+    setLastAction("history")
     onLoadHistory()
     showView("history")
   }
 
+  function backToChat() {
+    setLastAction(null)
+    showView("chat")
+  }
+
   function openChat(id: string) {
+    setLastAction("open")
     onOpenChat(id)
     showView("chat")
   }
 
   function startNewChat() {
+    setLastAction("new")
     onNewChat()
     showView("chat")
   }
 
   async function deleteChat(id: string) {
     setDeleting(true)
+    setLastAction(null)
     const result = await onDeleteChat(id)
+    if (result.ok) setLastAction("delete")
     if (result.ok && id === conversationId) showView("chat")
     return result
   }
 
   async function sendText(message: string) {
+    setLastAction("send")
     const sent = await onSend(message)
     if (sent === false) setDraft((current) => current || message)
   }
@@ -120,13 +130,32 @@ export function CoachChat({
     sendText(text)
   }
 
-  function handleStop() {
+  function handleStop(event: MouseEvent) {
+    event.preventDefault()
+    setLastAction("stop")
     onStop()
-    inputRef.current?.focus()
+  }
+
+  function sendSuggestion(suggestion: string) {
+    threadRef.current?.focus()
+    sendText(suggestion)
+  }
+
+  function retryHistory() {
+    setLastAction("history")
+    headingRef.current?.focus()
+    onLoadHistory()
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-col bg-bg-0", className)}>
+    <div
+      ref={chatRef}
+      style={{ paddingBottom: keyboardInset }}
+      className={cn(
+        "relative flex min-h-0 flex-col bg-bg-0 motion-reduce:**:animate-none motion-reduce:**:transition-none",
+        className,
+      )}
+    >
       <header
         className={cn(
           "flex items-center justify-between border-b border-divider py-3 pr-3",
@@ -135,7 +164,7 @@ export function CoachChat({
       >
         <div className="flex items-center gap-1">
           {showingHistory && (
-            <Button variant="ghost" className={iconButtonClass} aria-label="Back to chat" disabled={deleting} onClick={() => showView("chat")}>
+            <Button variant="ghost" className={iconButtonClass} aria-label="Back to chat" disabled={deleting} onClick={backToChat}>
               <ArrowLeft aria-hidden="true" />
             </Button>
           )}
@@ -171,13 +200,20 @@ export function CoachChat({
             headingRef={headingRef}
             onOpen={openChat}
             onDelete={deleteChat}
-            onRetry={onLoadHistory}
+            onRetry={retryHistory}
             onNewChat={startNewChat}
           />
         </div>
       ) : (
         <>
-          <div ref={threadRef} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
+          <ChatThread
+            threadRef={threadRef}
+            messages={messages}
+            replying={replying}
+            activity={activity}
+            error={error}
+            needsSignIn={needsSignIn}
+          >
             {status === "loading" && <p className="text-caption text-muted-foreground">Loading…</p>}
 
             {isEmpty && !readOnly && (
@@ -190,46 +226,17 @@ export function CoachChat({
                 </p>
                 <div>
                   {SUGGESTIONS.map((suggestion) => (
-                    <ChatSuggestion key={suggestion} text={suggestion} onSelect={sendText} disabled={busy} />
+                    <ChatSuggestion key={suggestion} text={suggestion} onSelect={sendSuggestion} disabled={busy} />
                   ))}
                 </div>
               </div>
             )}
-
-            {messages.map((message, i) => (
-              <ChatBubble
-                key={message.id}
-                role={message.role}
-                content={message.content}
-                isStreaming={replying && i === messages.length - 1}
-                activity={activity}
-              >
-                {message.components.map((component, i) => (
-                  <CoachComponentView key={i} component={component} />
-                ))}
-              </ChatBubble>
-            ))}
-
-            {error && (
-              <p role="alert" className="rounded-xl border border-danger px-4 py-3 text-caption">
-                {error}
-                {needsSignIn && (
-                  <>
-                    {" "}
-                    <Link href="/login" className="text-primary underline underline-offset-4">
-                      Sign in
-                    </Link>{" "}
-                    to chat.
-                  </>
-                )}
-              </p>
-            )}
-          </div>
+          </ChatThread>
 
           {readOnly ? (
             <p className="border-t border-divider p-5 text-caption text-muted-foreground">
               {messages.length > 0 && "This is a real conversation, shown read-only. "}
-              <Link href="/login" className="text-primary underline underline-offset-4">
+              <Link href="/login" className="text-primary-text underline underline-offset-4">
                 Sign in
               </Link>{" "}
               to chat with your own coach.
@@ -238,7 +245,7 @@ export function CoachChat({
             <div className="flex flex-col gap-2 px-3 pb-3">
               <form
                 onSubmit={handleSubmit}
-                className="flex items-center gap-2 rounded-2xl border border-border-strong bg-bg-1 p-1.5 pl-4 transition-colors focus-within:border-ring"
+                className="flex items-center gap-2 rounded-2xl border border-border-strong bg-bg-1 p-1 pl-4 transition-colors has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring"
               >
                 <Input
                   ref={inputRef}
@@ -247,17 +254,22 @@ export function CoachChat({
                   placeholder="Ask your coach"
                   aria-label="Message your coach"
                   autoComplete="off"
-                  className="h-10 flex-1 border-0 bg-transparent px-0 text-paragraph md:text-paragraph"
+                  className="h-11 flex-1 border-0 bg-transparent px-0 text-paragraph md:text-paragraph"
                 />
-                {replying ? (
-                  <Button key="stop" type="button" className="size-10 rounded-full" aria-label="Stop" onClick={handleStop}>
+                <Button
+                  type={replying ? "button" : "submit"}
+                  className="size-11 rounded-full data-disabled:opacity-50 data-disabled:shadow-none"
+                  aria-label={replying ? "Stop" : "Send"}
+                  disabled={!replying && !canSend}
+                  focusableWhenDisabled
+                  onClick={replying ? handleStop : undefined}
+                >
+                  {replying ? (
                     <Square fill="currentColor" aria-hidden="true" />
-                  </Button>
-                ) : (
-                  <Button key="send" type="submit" className="size-10 rounded-full" aria-label="Send" disabled={!canSend}>
+                  ) : (
                     <ArrowUp aria-hidden="true" />
-                  </Button>
-                )}
+                  )}
+                </Button>
               </form>
               <p className="text-center text-small text-muted-foreground">
                 Coach can make mistakes. Check numbers in your log.
@@ -266,6 +278,17 @@ export function CoachChat({
           )}
         </>
       )}
+
+      <p role="status" className="sr-only">
+        {getAnnouncement({
+          lastAction,
+          lastMessage: messages.at(-1),
+          status,
+          activity,
+          history,
+          deleting,
+        })}
+      </p>
     </div>
   )
 }

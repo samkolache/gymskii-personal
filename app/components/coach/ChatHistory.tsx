@@ -58,6 +58,7 @@ export function ChatHistory({
   async function confirmDelete(id: string) {
     const nextRow = confirmRef.current?.closest("li")?.nextElementSibling
     const nextChat = nextRow?.querySelector("button")
+    confirmRef.current?.focus()
 
     const result = await onDelete(id)
     focusAfterDeleteRef.current = result.ok ? (nextChat ?? headingRef.current) : confirmRef.current
@@ -74,7 +75,7 @@ export function ChatHistory({
         <p role="alert" className="w-full rounded-xl border border-danger px-4 py-3 text-caption">
           {history.error}
         </p>
-        <Button variant="outline" onClick={onRetry}>
+        <Button variant="outline" className="h-11 px-4" onClick={onRetry}>
           Try again
         </Button>
       </div>
@@ -88,7 +89,7 @@ export function ChatHistory({
           <h3>No chats yet</h3>
           <p className="text-caption text-muted-foreground">Your chats are saved here.</p>
         </div>
-        <Button onClick={onNewChat}>Start a chat</Button>
+        <Button className="h-11 px-4" onClick={onNewChat}>Start a chat</Button>
       </div>
     )
   }
@@ -143,6 +144,7 @@ export function ChatHistory({
                   question="Delete this chat and its messages?"
                   action={() => confirmDelete(chat.id)}
                   onCancel={cancelDelete}
+                  className="[&_button]:h-11 [&_button]:px-4"
                 />
               </div>
             )}
