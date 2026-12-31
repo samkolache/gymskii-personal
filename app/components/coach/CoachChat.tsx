@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { ArrowUp, History, SquarePen, X } from "lucide-react"
+import Link from "next/link"
+import { ArrowUp, History, Square, SquarePen, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CoachComponentView } from "@/components/registry-ui"
@@ -15,7 +16,9 @@ type CoachChatProps = {
   status: ChatStatus
   error?: string | null
   firstName?: string
-  onSend: (text: string) => void
+  needsSignIn?: boolean
+  onSend: (text: string) => void | Promise<boolean>
+  onStop: () => void
   onNewChat: () => void
   onOpenHistory: () => void
   onClose: () => void
@@ -35,8 +38,10 @@ export function CoachChat({
   messages,
   status,
   error,
+  needsSignIn = false,
   firstName,
   onSend,
+  onStop,
   onNewChat,
   onOpenHistory,
   onClose,
@@ -47,7 +52,8 @@ export function CoachChat({
   const threadRef = useRef<HTMLDivElement>(null)
 
   const text = draft.trim()
-  const busy = status !== "idle"
+  const replying = status === "sending" || status === "streaming"
+  const busy = replying || status === "loading"
   const canSend = text !== "" && !busy
   const isEmpty = messages.length === 0 && status !== "loading" && !error
 
@@ -56,11 +62,21 @@ export function CoachChat({
     if (messages.length > 0 && thread) thread.scrollTop = thread.scrollHeight
   }, [messages, error])
 
+  async function sendText(message: string) {
+    const sent = await onSend(message)
+    if (sent === false) setDraft((current) => current || message)
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!canSend) return
-    onSend(text)
     setDraft("")
+    inputRef.current?.focus()
+    sendText(text)
+  }
+
+  function handleStop() {
+    onStop()
     inputRef.current?.focus()
   }
 
@@ -94,7 +110,7 @@ export function CoachChat({
             </p>
             <div>
               {SUGGESTIONS.map((suggestion) => (
-                <ChatSuggestion key={suggestion} text={suggestion} onSelect={onSend} disabled={busy} />
+                <ChatSuggestion key={suggestion} text={suggestion} onSelect={sendText} disabled={busy} />
               ))}
             </div>
           </div>
@@ -105,7 +121,7 @@ export function CoachChat({
             key={message.id}
             role={message.role}
             content={message.content}
-            isStreaming={status === "streaming" && i === messages.length - 1}
+            isStreaming={replying && i === messages.length - 1}
           >
             {message.components.map((component, i) => (
               <CoachComponentView key={i} component={component} />
@@ -116,6 +132,15 @@ export function CoachChat({
         {error && (
           <p role="alert" className="rounded-xl border border-danger px-4 py-3 text-caption">
             {error}
+            {needsSignIn && (
+              <>
+                {" "}
+                <Link href="/login" className="text-primary underline underline-offset-4">
+                  Sign in
+                </Link>{" "}
+                to chat.
+              </>
+            )}
           </p>
         )}
       </div>
@@ -134,9 +159,15 @@ export function CoachChat({
             autoComplete="off"
             className="h-10 flex-1 border-0 bg-transparent px-0 text-paragraph md:text-paragraph"
           />
-          <Button type="submit" className="size-10 rounded-full" aria-label="Send" disabled={!canSend}>
-            <ArrowUp aria-hidden="true" />
-          </Button>
+          {replying ? (
+            <Button key="stop" type="button" className="size-10 rounded-full" aria-label="Stop" onClick={handleStop}>
+              <Square fill="currentColor" aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button key="send" type="submit" className="size-10 rounded-full" aria-label="Send" disabled={!canSend}>
+              <ArrowUp aria-hidden="true" />
+            </Button>
+          )}
         </form>
         <p className="text-center text-small text-muted-foreground">
           Coach can make mistakes. Check numbers in your log.

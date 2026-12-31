@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { fn } from "storybook/test"
 import { CoachChat } from "@/app/components/coach/CoachChat"
@@ -12,6 +12,7 @@ const meta = {
     messages: conversation,
     status: "idle",
     onSend: fn(),
+    onStop: fn(),
     onNewChat: fn(),
     onOpenHistory: fn(),
     onClose: fn(),
@@ -28,7 +29,7 @@ export const Empty: Story = { args: { messages: [], firstName: "Alex" } }
 export const EmptyNoName: Story = { args: { messages: [] } }
 
 export const Thinking: Story = {
-  args: { messages: [userMessage, { ...longReply, content: "" }], status: "streaming" },
+  args: { messages: [userMessage, { ...longReply, content: "" }], status: "sending" },
 }
 export const Streaming: Story = {
   args: {
@@ -37,11 +38,29 @@ export const Streaming: Story = {
   },
 }
 
-export const ErrorAfterMessage: Story = {
-  args: { messages: [userMessage], error: "The coach didn't respond. Try again." },
+export const Stopped: Story = {
+  args: { messages: [userMessage, { ...longReply, content: longReply.content.slice(0, 90) }] },
+}
+
+export const Failed: Story = {
+  args: {
+    messages: conversation,
+    status: "error",
+    error: "The coach didn't respond. Try again.",
+  },
+}
+export const FailedMidReply: Story = {
+  args: {
+    messages: [userMessage, { ...longReply, content: longReply.content.slice(0, 90) }],
+    status: "error",
+    error: "Couldn't reach the coach. Check your connection and try again.",
+  },
+}
+export const SignedOut: Story = {
+  args: { messages: [], status: "error", error: "You're signed out.", needsSignIn: true },
 }
 export const ErrorOnLoad: Story = {
-  args: { messages: [], error: "Couldn't load your chat. Try again." },
+  args: { messages: [], status: "error", error: "Couldn't load your chat. Try again." },
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -49,10 +68,12 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>("idle")
+  const stoppedRef = useRef(false)
 
   async function handleSend(text: string) {
     const replyId = crypto.randomUUID()
-    setStatus("streaming")
+    stoppedRef.current = false
+    setStatus("sending")
     setMessages((prev) => [
       ...prev,
       { id: crypto.randomUUID(), role: "user", content: text, components: [] },
@@ -60,13 +81,17 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
     ])
 
     await wait(800)
+    if (!stoppedRef.current) setStatus("streaming")
     for (const word of cardReply.content.split(" ")) {
+      if (stoppedRef.current) break
       setMessages((prev) =>
         prev.map((m) => (m.id === replyId ? { ...m, content: `${m.content}${word} ` } : m)),
       )
       await wait(60)
     }
+    setMessages((prev) => prev.filter((m) => m.id !== replyId || m.content))
     setStatus("idle")
+    return true
   }
 
   return (
@@ -75,6 +100,9 @@ function InteractiveChat(args: React.ComponentProps<typeof CoachChat>) {
       messages={messages}
       status={status}
       onSend={handleSend}
+      onStop={() => {
+        stoppedRef.current = true
+      }}
       onNewChat={() => setMessages([])}
     />
   )

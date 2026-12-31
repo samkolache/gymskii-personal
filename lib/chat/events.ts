@@ -1,3 +1,20 @@
 export type ChatEvent =
   | { type: "text"; delta: string }
   | { type: "error"; message: string }
+
+export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ChatEvent> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let partialLine = ""
+
+  while (true) {
+    const { done, value } = await reader.read()
+    const lines = (partialLine + decoder.decode(value, { stream: !done })).split("\n")
+    partialLine = done ? "" : (lines.pop() ?? "")
+
+    for (const line of lines) {
+      if (line) yield JSON.parse(line) as ChatEvent
+    }
+    if (done) return
+  }
+}
