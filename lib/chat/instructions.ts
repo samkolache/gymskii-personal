@@ -51,6 +51,6 @@ export function cardsOnScreen(cards: CoachComponent[]): Anthropic.TextBlockParam
 ${JSON.stringify(cards)}
 </cards_on_screen>
 
-The app is showing these cards directly above the reply you are about to write. The user can already see every number on them, so don't list the numbers back and don't look the same data up again. Say what the cards show in a sentence, then what it means and what to do about it.`,
+The app is showing these cards directly above the reply you are about to write. The user can already see every number on them, so don't list the numbers back and don't look the same data up again. Say what the cards show in a sentence, then what it means and what to do about it, in two or three short paragraphs.`,
   }
 }
