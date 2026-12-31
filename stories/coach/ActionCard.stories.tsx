@@ -3,6 +3,9 @@ import { fn } from "storybook/test"
 import { ActionCard } from "@/app/components/coach/ActionCard"
 import {
   blockedDeleteAction,
+  correctedSetAction,
+  correctIdenticalSetAction,
+  correctSetAction,
   deleteExerciseAction,
   deleteSessionAction,
   deleteWorkoutAction,
@@ -73,3 +76,7 @@ export const LogSession: Story = { args: { action: logSessionAction } }
 export const LogSessionDone: Story = { args: { action: loggedSessionAction } }
 export const LogSessionLong: Story = { args: { action: longSessionAction } }
 export const DeleteSession: Story = { args: { action: deleteSessionAction } }
+
+export const CorrectSet: Story = { args: { action: correctSetAction } }
+export const CorrectSetDone: Story = { args: { action: correctedSetAction } }
+export const CorrectSetIdentical: Story = { args: { action: correctIdenticalSetAction } }

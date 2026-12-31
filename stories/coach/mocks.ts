@@ -182,6 +182,53 @@ export const deleteSessionAction: ProposedAction = {
   outcome: null,
 }
 
+export const correctSetAction: ProposedAction = {
+  id: "a7",
+  tool: "correct_set",
+  preview: {
+    title: "Correct a set of Bench Press",
+    rows: [
+      { label: "Date", value: "Oct 8, 2026" },
+      { label: "Set", value: "2 of 3 that day" },
+      { label: "Weight", before: "225 lb", value: "125 lb" },
+      { label: "Reps", value: "5" },
+      { label: "This set is a PR", before: "Yes", value: "No" },
+      { label: "Other PRs", value: "1 other set will become a PR." },
+      {
+        label: "Best est. 1RM",
+        before: "262.5\u00a0lb (225 lb × 5)",
+        value: "157.5\u00a0lb (135 lb × 5)",
+      },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
+export const correctedSetAction: ProposedAction = {
+  ...correctSetAction,
+  status: "done",
+  outcome:
+    "Your Bench Press set on Oct 8, 2026 is now 125 lb × 5. It's no longer a PR. 1 other set became a PR. Your best est. 1RM is 157.5\u00a0lb (135 lb × 5).",
+}
+
+export const correctIdenticalSetAction: ProposedAction = {
+  ...correctSetAction,
+  preview: {
+    title: "Correct a set of Weighted Pull-ups",
+    rows: [
+      { label: "Date", value: "Oct 6, 2026" },
+      { label: "Set", value: "3 of 3 that day" },
+      { label: "Weight", before: "BW", value: "+22.05 lb (10\u00a0kg)" },
+      { label: "Reps", before: "8", value: "6" },
+      { label: "Same numbers that day", value: "2 other sets, not changed" },
+      { label: "This set is a PR", before: "No", value: "Yes" },
+      { label: "Other PRs", value: "2 other sets will stop being a PR." },
+      { label: "Best est. 1RM", before: "228\u00a0lb (BW × 8)", value: "242.5\u00a0lb (+22.05 lb × 6)" },
+    ],
+  },
+}
+
 export const proposalQuestion: ChatMessage = {
   id: "m7",
   role: "user",
