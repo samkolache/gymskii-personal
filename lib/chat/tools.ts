@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk"
 import { z } from "zod"
 import { dataUserId } from "@/lib/auth"
+import type { CoachComponent } from "@/lib/coach/components"
 import { day, formatLoad, healthLine, sessionDetail, sessionLines } from "@/lib/coach/snapshot"
 import { MEMORY_MAX_CHARS, saveMemory } from "@/lib/coach/store"
 import { getHealthDays, HEALTH_DAYS_MAX } from "@/lib/health"
@@ -9,21 +10,59 @@ import { getRecentSessions, getSession } from "@/lib/workout-history"
 
 const HISTORY_SET_LIMIT = 500
 
+type ToolOutput = string | { text: string; component: CoachComponent }
+
 type Tool = {
   name: string
   description: string
   schema: z.ZodType
-  run: (input: unknown) => Promise<string>
+  run: (input: unknown) => Promise<ToolOutput>
 }
 
 function defineTool<Schema extends z.ZodType>(tool: {
   name: string
   description: string
   schema: Schema
-  run: (input: z.output<Schema>) => Promise<string>
+  run: (input: z.output<Schema>) => Promise<ToolOutput>
 }): Tool {
   return { ...tool, run: async (input) => tool.run(tool.schema.parse(input)) }
 }
+
+const planSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    .describe("A short name for the plan, such as 'Next chest day'."),
+  exercises: z
+    .array(
+      z.object({
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(60)
+          .describe(
+            "The exercise name as written in the training summary, or the common name if it isn't one of theirs.",
+          ),
+        sets: z.number().int().min(1).max(10),
+        reps: z.string().trim().min(1).max(12).describe("Reps per set, such as '8' or '8-10'."),
+        weight_lb: z
+          .number()
+          .positive()
+          .max(2000)
+          .optional()
+          .describe(
+            "The weight in pounds, based on sets they have logged. Leave out for bodyweight, or if they have no history to base it on.",
+          ),
+        note: z.string().trim().max(80).optional().describe("A few words of advice or reason."),
+      }),
+    )
+    .min(1)
+    .max(12)
+    .describe("The exercises in the order to do them."),
+})
 
 const tools: Tool[] = [
   defineTool({
@@ -102,6 +141,13 @@ const tools: Tool[] = [
       return "Notes saved."
     },
   }),
+  defineTool({
+    name: "show_plan",
+    description:
+      "Show a suggested workout as a card above your reply. Use it whenever you suggest exercises to do: a next session, a routine or replacements for an exercise. It only shows the plan. It doesn't save a workout.",
+    schema: planSchema,
+    run: showPlan,
+  }),
 ]
 
 export const toolDefinitions: Anthropic.Tool[] = tools.map(({ name, description, schema }) => ({
@@ -110,20 +156,54 @@ export const toolDefinitions: Anthropic.Tool[] = tools.map(({ name, description,
   input_schema: z.toJSONSchema(schema, { io: "input" }) as Anthropic.Tool.InputSchema,
 }))
 
-export async function runTool(call: Anthropic.ToolUseBlock): Promise<Anthropic.ToolResultBlockParam> {
+type ToolRun = { result: Anthropic.ToolResultBlockParam; component?: CoachComponent }
+
+export async function runTool(call: Anthropic.ToolUseBlock): Promise<ToolRun> {
   const result = { type: "tool_result" as const, tool_use_id: call.id }
+  const failed = (content: string) => ({ result: { ...result, is_error: true, content } })
 
   try {
     const tool = tools.find(({ name }) => name === call.name)
-    if (!tool) return { ...result, is_error: true, content: `There is no tool named ${call.name}.` }
-    return { ...result, content: await tool.run(call.input) }
+    if (!tool) return failed(`There is no tool named ${call.name}.`)
+
+    const output = await tool.run(call.input)
+    if (typeof output === "string") return { result: { ...result, content: output } }
+    return { result: { ...result, content: output.text }, component: output.component }
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { ...result, is_error: true, content: `Invalid input: ${z.prettifyError(error)}` }
+      return failed(`Invalid input: ${z.prettifyError(error)}`)
     }
     console.error(`Coach tool ${call.name} failed:`, error)
-    return { ...result, is_error: true, content: "The tool failed, so there is no result." }
+    return failed("The tool failed, so there is no result.")
   }
+}
+
+async function showPlan({ title, exercises }: z.output<typeof planSchema>): Promise<ToolOutput> {
+  const { data: library, error } = await supabaseAdmin
+    .from("exercises")
+    .select("name")
+    .eq("user_id", await dataUserId())
+
+  if (error) throw new Error(error.message)
+
+  const component: CoachComponent = {
+    name: "plan_card",
+    props: {
+      title,
+      exercises: exercises.map(({ name, sets, reps, weight_lb, note }) => {
+        const known = library.find((saved) => saved.name.toLowerCase() === name.toLowerCase())
+        return {
+          name: known?.name ?? name,
+          inLibrary: known !== undefined,
+          sets,
+          reps,
+          weight: weight_lb ? `${weight_lb} lb` : null,
+          note: note || null,
+        }
+      }),
+    },
+  }
+  return { text: "The plan card is on screen.", component }
 }
 
 async function sessionList(limit: number, from?: string, to?: string) {

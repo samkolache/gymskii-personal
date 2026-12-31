@@ -93,7 +93,12 @@ export async function* streamReply(
       if (response.stop_reason !== "tool_use") return
 
       const calls = response.content.filter((block) => block.type === "tool_use")
-      const results: Anthropic.ContentBlockParam[] = await Promise.all(calls.map(runTool))
+      const runs = await Promise.all(calls.map(runTool))
+      for (const { component } of runs) {
+        if (component) yield { type: "component", component }
+      }
+
+      const results: Anthropic.ContentBlockParam[] = runs.map(({ result }) => result)
       if (round === TOOL_ROUND_LIMIT - 1) results.push({ type: "text", text: NO_MORE_TOOLS })
 
       messages.push(

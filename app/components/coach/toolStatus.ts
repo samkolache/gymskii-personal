@@ -1,5 +1,6 @@
 const TOOL_STATUS: Record<string, string> = {
   get_health_days: "Checking your Fitbit data…",
+  show_plan: "Writing your plan…",
   update_notes: "Updating my notes…",
 }
 
