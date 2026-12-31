@@ -7,6 +7,10 @@ const TITLE_MAX_CHARS = 80
 const CONVERSATION_LIST_LIMIT = 50
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export function isConversationId(id: string) {
+  return UUID.test(id)
+}
+
 function titleFrom(message: string) {
   const singleLine = message.replace(/\s+/g, " ").trim()
   return Array.from(singleLine).slice(0, TITLE_MAX_CHARS).join("")
@@ -25,7 +29,7 @@ export async function listConversations(): Promise<Conversation[]> {
 }
 
 export async function getConversation(id: string): Promise<Conversation | null> {
-  if (!UUID.test(id)) return null
+  if (!isConversationId(id)) return null
 
   const { data, error } = await supabaseAdmin
     .from("coach_conversations")
@@ -61,6 +65,16 @@ export async function createConversation(firstMessage: string): Promise<Conversa
 
   if (error) throw new Error(error.message)
   return data
+}
+
+export async function deleteConversation(id: string) {
+  const { error } = await supabaseAdmin
+    .from("coach_conversations")
+    .delete()
+    .eq("user_id", await dataUserId())
+    .eq("id", id)
+
+  if (error) throw new Error(error.message)
 }
 
 export async function getMessages(conversationId: string, limit: number): Promise<ChatMessage[]> {

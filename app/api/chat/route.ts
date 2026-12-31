@@ -3,9 +3,11 @@ import { hasApiKey, streamReply } from "@/lib/chat/claude"
 import type { ChatEvent } from "@/lib/chat/events"
 import {
   createConversation,
+  deleteConversation,
   getConversation,
   getDemoConversation,
   getMessages,
+  isConversationId,
   listConversations,
   saveMessage,
 } from "@/lib/chat/store"
@@ -66,6 +68,24 @@ async function loadDemo() {
 async function loadConversation(id: string) {
   if (!(await getConversation(id))) return refuse(404, CHAT_NOT_FOUND)
   return Response.json({ messages: await getMessages(id, SCREEN_HISTORY_LIMIT) })
+}
+
+export async function DELETE(request: Request) {
+  const writer = await requireWriter()
+  if (!writer.ok) return refuse(403, writer.error)
+
+  const conversationId = new URL(request.url).searchParams.get("conversation")
+  if (!conversationId || !isConversationId(conversationId)) return refuse(400, "Which chat?")
+
+  return asUser(writer.userId, async () => {
+    try {
+      await deleteConversation(conversationId)
+      return Response.json({ ok: true })
+    } catch (error) {
+      console.error("Deleting the chat failed:", error)
+      return refuse(500, "Couldn't delete that chat. Try again.")
+    }
+  })
 }
 
 export async function POST(request: Request) {
