@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
 import { fn } from "storybook/test"
 import { ActionCard } from "@/app/components/coach/ActionCard"
-import { doneAction, failedAction, pendingAction } from "./mocks"
+import {
+  blockedDeleteAction,
+  deleteExerciseAction,
+  deleteWorkoutAction,
+  doneAction,
+  editAction,
+  failedAction,
+  pendingAction,
+} from "./mocks"
 
 const meta = {
   title: "Coach/ActionCard",
@@ -34,3 +42,25 @@ export const LongName: Story = {
     },
   },
 }
+
+export const Edit: Story = { args: { action: editAction } }
+export const EditLongName: Story = {
+  args: {
+    action: {
+      ...editAction,
+      preview: {
+        title: `Edit Cable Fl${"y".repeat(72)}`,
+        rows: [
+          {
+            label: "Name",
+            before: `Cable Fl${"y".repeat(72)}`,
+            value: "Single Arm Low to High Cable Fly on the Adjustable Machine by the Window",
+          },
+        ],
+      },
+    },
+  },
+}
+export const DeleteExercise: Story = { args: { action: deleteExerciseAction } }
+export const DeleteBlocked: Story = { args: { action: blockedDeleteAction } }
+export const DeleteWorkout: Story = { args: { action: deleteWorkoutAction } }

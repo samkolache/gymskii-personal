@@ -67,6 +67,56 @@ export const failedAction: ProposedAction = {
   outcome: 'You already have an exercise called "Cable Fly".',
 }
 
+export const editAction: ProposedAction = {
+  id: "a2",
+  tool: "edit_exercise",
+  preview: {
+    title: "Edit Cable Fly",
+    rows: [
+      { label: "Name", before: "Cable Fly", value: "Low Cable Fly" },
+      { label: "Equipment", before: "Machine", value: "Cable" },
+      { label: "Favorite", before: "No", value: "Yes" },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
+export const deleteExerciseAction: ProposedAction = {
+  id: "a3",
+  tool: "delete_exercise",
+  preview: {
+    title: "Delete Cable Fly",
+    rows: [
+      { label: "Muscle group", value: "Chest" },
+      { label: "Equipment", value: "Cable" },
+      { label: "In workouts", value: "Push Day, Upper Body" },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
+export const blockedDeleteAction: ProposedAction = {
+  ...deleteExerciseAction,
+  status: "failed",
+  outcome: "Cable Fly has logged sets, so it can't be deleted.",
+}
+
+export const deleteWorkoutAction: ProposedAction = {
+  id: "a4",
+  tool: "delete_workout",
+  preview: {
+    title: "Delete the workout Push Day",
+    rows: [
+      { label: "Exercises in it", value: "Bench Press, Overhead Press, Cable Fly, Dips" },
+      { label: "Logged sessions", value: "Kept, shown as Untitled workout" },
+    ],
+  },
+  status: "pending",
+  outcome: null,
+}
+
 export const proposalQuestion: ChatMessage = {
   id: "m7",
   role: "user",
