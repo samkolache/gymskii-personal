@@ -1,13 +1,26 @@
 import { requireWriter } from "@/lib/auth"
-import { askClaude } from "@/lib/chat/claude"
+import { streamReply } from "@/lib/chat/claude"
 
-// POST /api/chat { message } returns { reply }
 export async function POST(request: Request) {
   const writer = await requireWriter()
   if (!writer.ok) return Response.json({ error: writer.error }, { status: 403 })
 
   const { message } = await request.json()
-  const reply = await askClaude(message)
+  const encoder = new TextEncoder()
 
-  return Response.json({ reply })
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      for await (const event of streamReply(message)) {
+        controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"))
+      }
+      controller.close()
+    },
+  })
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  })
 }

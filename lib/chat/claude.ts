@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk"
+import type { ChatEvent } from "@/lib/chat/events"
 
-// Server-only: this file uses the API key, so never import it from a client component.
 
 const MODEL = "claude-sonnet-5-5"
 
@@ -11,8 +11,6 @@ Write plain text with no markdown. Keep answers to a few short paragraphs. Weigh
 
 let client: Anthropic | undefined
 
-// Created on first use, so a missing key only breaks the chat and not every
-// file that imports this one.
 function getClient() {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new Error("Missing ANTHROPIC_API_KEY in .env.local")
@@ -20,17 +18,47 @@ function getClient() {
   return (client ??= new Anthropic())
 }
 
-export async function askClaude(message: string): Promise<string> {
-  const response = await getClient().messages.create({
-    model: MODEL,
-    max_tokens: 16000,
-    output_config: { effort: "medium" },
-    system: INSTRUCTIONS,
-    messages: [{ role: "user", content: message }],
-  })
 
-  if (response.stop_reason === "refusal") return "The coach can't help with that one."
+export async function* streamReply(message: string): AsyncGenerator<ChatEvent> {
+  try {
+    const stream = getClient().messages.stream({
+      model: MODEL,
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
+      system: INSTRUCTIONS,
+      messages: [{ role: "user", content: message }],
+    })
 
-  // The answer is a list of blocks, and some hold thinking instead of text.
-  return response.content.map((block) => (block.type === "text" ? block.text : "")).join("")
+    for await (const event of stream) {
+      // Claude also streams thinking and bookkeeping events. We only want text.
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+        yield { type: "text", delta: event.delta.text }
+      }
+    }
+
+    const final = await stream.finalMessage()
+    if (final.stop_reason === "refusal") {
+      yield { type: "error", message: "The coach can't help with that one." }
+    }
+  } catch (error) {
+    console.error("Chat reply failed:", error)
+    yield { type: "error", message: describeError(error) }
+  }
+}
+
+// Most specific first: the other three are all kinds of APIError.
+function describeError(error: unknown): string {
+  if (error instanceof Anthropic.AuthenticationError) {
+    return "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY."
+  }
+  if (error instanceof Anthropic.RateLimitError) {
+    return "The coach is getting too many requests. Try again in a moment."
+  }
+  if (error instanceof Anthropic.APIConnectionError) {
+    return "Couldn't reach the coach. Try again."
+  }
+  if (error instanceof Anthropic.APIError) {
+    return "The coach hit an error. Try again."
+  }
+  return "Something went wrong. Try again."
 }
