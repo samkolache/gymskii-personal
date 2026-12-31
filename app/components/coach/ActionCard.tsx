@@ -46,10 +46,10 @@ export function ActionCard({ action, message, disabled = false, onDecide }: Acti
       </header>
 
       <dl className="px-4 py-1.5 text-caption">
-        {rows.map(({ label, value, before }) => (
-          <div key={label} className="flex justify-between gap-4 py-2">
-            <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 text-right wrap-anywhere">
+        {rows.map(({ label, value, before }, index) => (
+          <div key={index} className="flex justify-between gap-4 py-2">
+            <dt className="max-w-1/2 shrink-0 text-muted-foreground wrap-anywhere">{label}</dt>
+            <dd className="min-w-0 text-right whitespace-pre-line wrap-anywhere">
               {before !== undefined && (
                 <>
                   <span className="sr-only">Changes from </span>
