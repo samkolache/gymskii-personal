@@ -234,7 +234,7 @@ function TrackerSession({ plan, workoutKey, resume }: TrackerSessionProps) {
         setPausedAt((at) => at ?? Date.now())
         setSaved({
           sessionId: result.sessionId,
-          prCount: result.prCount,
+          prCount: result.prCount ?? 0,
           elapsed,
           logged: sets.length,
         })

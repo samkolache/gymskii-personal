@@ -14,9 +14,13 @@ export type CreateExerciseInput = {
   isFavorite: boolean
 }
 
+// isDatabaseError separates "Postgres or the connection failed", where the write
+// may have gone through, from a reason we worked out ourselves.
+type WriteFailure = { ok: false; error: string; isDatabaseError?: boolean }
+
 export type CreateExerciseResult =
   | { ok: true; exerciseId: string }
-  | { ok: false; error: string }
+  | WriteFailure
 
 export type CreateWorkoutInput = {
   title: string
@@ -26,9 +30,9 @@ export type CreateWorkoutInput = {
 
 export type CreateWorkoutResult =
   | { ok: true; workoutId: string }
-  | { ok: false; error: string }
+  | WriteFailure
 
-export type ToggleFavoriteResult = { ok: true } | { ok: false; error: string }
+export type ToggleFavoriteResult = { ok: true } | WriteFailure
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -39,6 +43,9 @@ const WORKOUT_EXERCISES_MAX = 60
 // (user_id, name), so a repeated name comes back as this rather than a
 // validation failure we could have caught up front.
 const UNIQUE_VIOLATION = "23505"
+
+const databaseError = ({ message }: { message: string }) =>
+  ({ ok: false, error: message, isDatabaseError: true }) as const
 
 // Checks an exercise's fields against the schema's constraints and maps them
 // to its columns — shared by create and update.
@@ -91,7 +98,7 @@ export async function createExercise(
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) return duplicateName(checked.columns.name)
-    return { ok: false, error: error.message }
+    return databaseError(error)
   }
 
   // The library, the workout builder's catalog and the progress views all read this.
@@ -100,7 +107,7 @@ export async function createExercise(
   return { ok: true, exerciseId: data.id }
 }
 
-export type UpdateExerciseResult = { ok: true } | { ok: false; error: string }
+export type UpdateExerciseResult = { ok: true } | WriteFailure
 
 // Edits the exercise in place, so logged sessions pick up the new name and
 // details too.
@@ -127,7 +134,7 @@ export async function updateExercise(
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) return duplicateName(checked.columns.name)
-    return { ok: false, error: error.message }
+    return databaseError(error)
   }
   if (!data) return { ok: false, error: "Unknown exercise." }
 
@@ -170,7 +177,7 @@ export async function createWorkout(
     .eq("user_id", writer.userId)
     .in("id", exerciseIds)
 
-  if (knownError) return { ok: false, error: knownError.message }
+  if (knownError) return databaseError(knownError)
   if (known.length !== exerciseIds.length) return { ok: false, error: "Unknown exercise." }
 
   const { data: workout, error: workoutError } = await supabaseAdmin
@@ -183,7 +190,7 @@ export async function createWorkout(
     if (workoutError.code === UNIQUE_VIOLATION) {
       return { ok: false, error: `You already have a workout called "${title}".` }
     }
-    return { ok: false, error: workoutError.message }
+    return databaseError(workoutError)
   }
 
   // sort_order is checked > 0, so the list is 1-based.
@@ -199,7 +206,7 @@ export async function createWorkout(
     // No transactions over PostgREST, so undo the workout by hand rather than
     // leaving an empty template behind.
     await supabaseAdmin.from("workouts").delete().eq("id", workout.id)
-    return { ok: false, error: rowsError.message }
+    return databaseError(rowsError)
   }
 
   revalidatePath("/", "layout")
@@ -207,7 +214,7 @@ export async function createWorkout(
   return { ok: true, workoutId: workout.id }
 }
 
-export type EditWorkoutResult = { ok: true } | { ok: false; error: string }
+export type EditWorkoutResult = { ok: true } | WriteFailure
 
 // Appends to the end of the workout.
 export async function addExerciseToWorkout(
@@ -236,8 +243,8 @@ export async function addExerciseToWorkout(
       .maybeSingle(),
   ])
 
-  if (workout.error) return { ok: false, error: workout.error.message }
-  if (exercise.error) return { ok: false, error: exercise.error.message }
+  if (workout.error) return databaseError(workout.error)
+  if (exercise.error) return databaseError(exercise.error)
   if (!workout.data) return { ok: false, error: "Unknown workout." }
   if (!exercise.data) return { ok: false, error: "Unknown exercise." }
 
@@ -257,7 +264,7 @@ export async function addExerciseToWorkout(
     if (error.code === UNIQUE_VIOLATION) {
       return { ok: false, error: "That exercise is already in this workout." }
     }
-    return { ok: false, error: error.message }
+    return databaseError(error)
   }
 
   revalidatePath("/", "layout")
@@ -285,7 +292,7 @@ export async function removeExerciseFromWorkout(
     .eq("user_id", writer.userId)
     .maybeSingle()
 
-  if (workoutError) return { ok: false, error: workoutError.message }
+  if (workoutError) return databaseError(workoutError)
   if (!workout) return { ok: false, error: "Unknown workout." }
 
   const { error } = await supabaseAdmin
@@ -294,7 +301,7 @@ export async function removeExerciseFromWorkout(
     .eq("workout_id", workoutId)
     .eq("exercise_id", exerciseId)
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return databaseError(error)
 
   revalidatePath("/", "layout")
 
@@ -320,7 +327,7 @@ export async function setExerciseFavorite(
     .select("id")
     .maybeSingle()
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return databaseError(error)
   if (!data) return { ok: false, error: "Unknown exercise." }
 
   // The progress views list favorites.
@@ -329,7 +336,7 @@ export async function setExerciseFavorite(
   return { ok: true }
 }
 
-export type DeleteResult = { ok: true } | { ok: false; error: string }
+export type DeleteResult = { ok: true } | WriteFailure
 
 // Postgres foreign_key_violation: something still points at the row.
 const FOREIGN_KEY_VIOLATION = "23503"
@@ -351,7 +358,7 @@ export async function deleteWorkout(workoutId: string): Promise<DeleteResult> {
     .eq("user_id", writer.userId)
     .maybeSingle()
 
-  if (workoutError) return { ok: false, error: workoutError.message }
+  if (workoutError) return databaseError(workoutError)
   if (!workout) return { ok: false, error: "Unknown workout." }
 
   const { error: linksError } = await supabaseAdmin
@@ -359,7 +366,7 @@ export async function deleteWorkout(workoutId: string): Promise<DeleteResult> {
     .delete()
     .eq("workout_id", workoutId)
 
-  if (linksError) return { ok: false, error: linksError.message }
+  if (linksError) return databaseError(linksError)
 
   const { error } = await supabaseAdmin
     .from("workouts")
@@ -367,7 +374,7 @@ export async function deleteWorkout(workoutId: string): Promise<DeleteResult> {
     .eq("id", workoutId)
     .eq("user_id", writer.userId)
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return databaseError(error)
 
   revalidatePath("/", "layout")
 
@@ -390,7 +397,7 @@ export async function deleteExercise(exerciseId: string): Promise<DeleteResult> 
     .eq("user_id", writer.userId)
     .maybeSingle()
 
-  if (exerciseError) return { ok: false, error: exerciseError.message }
+  if (exerciseError) return databaseError(exerciseError)
   if (!exercise) return { ok: false, error: "Unknown exercise." }
 
   const hasHistory = { ok: false, error: "This exercise has logged sets, so it can't be deleted." } as const
@@ -401,7 +408,7 @@ export async function deleteExercise(exerciseId: string): Promise<DeleteResult> 
     .eq("exercise_id", exerciseId)
     .eq("user_id", writer.userId)
 
-  if (liftsError) return { ok: false, error: liftsError.message }
+  if (liftsError) return databaseError(liftsError)
   if (count) return hasHistory
 
   // The exercise is theirs, so every workout it sits in is too.
@@ -410,7 +417,7 @@ export async function deleteExercise(exerciseId: string): Promise<DeleteResult> 
     .delete()
     .eq("exercise_id", exerciseId)
 
-  if (linksError) return { ok: false, error: linksError.message }
+  if (linksError) return databaseError(linksError)
 
   const { error } = await supabaseAdmin
     .from("exercises")
@@ -418,7 +425,7 @@ export async function deleteExercise(exerciseId: string): Promise<DeleteResult> 
     .eq("id", exerciseId)
     .eq("user_id", writer.userId)
 
-  if (error) return error.code === FOREIGN_KEY_VIOLATION ? hasHistory : { ok: false, error: error.message }
+  if (error) return error.code === FOREIGN_KEY_VIOLATION ? hasHistory : databaseError(error)
 
   revalidatePath("/", "layout")
 

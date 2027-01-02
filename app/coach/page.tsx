@@ -1,11 +1,15 @@
-import { CoachChat } from "@/app/components/shared/CoachChat"
+"use client"
 
-// The same chat the navbar opens as a modal, as a full page for direct links.
+import { useRouter } from "next/navigation"
+import { CoachChatContainer } from "@/app/components/coach/CoachChatContainer"
+
 export default function CoachPage() {
+  const router = useRouter()
+
   return (
-    // Fills the viewport above the fixed BottomNav, which only exists below md.
     <div className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-bottom))] flex-col md:h-dvh">
-      <CoachChat className="flex-1" title={<h1 className="text-heading-sm">AI Coach</h1>} />
+      <h1 className="sr-only">Coach</h1>
+      <CoachChatContainer className="flex-1" onClose={() => router.push("/")} />
     </div>
   )
 }

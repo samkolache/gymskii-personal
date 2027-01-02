@@ -16,7 +16,7 @@ import {
 // What the coach knows about your training and health, rebuilt from the
 // database and Fitbit on every request rather than stored — so it can't drift from what was actually logged.
 // It's deliberately a summary: per-set history for one exercise or one session
-// is fetched on demand by the tools in lib/coach/tools.ts, which keeps this the
+// is fetched on demand by the tools in lib/chat/tools.ts, which keeps this the
 // same size however long you've been logging.
 
 const RECENT_SESSIONS = 5
